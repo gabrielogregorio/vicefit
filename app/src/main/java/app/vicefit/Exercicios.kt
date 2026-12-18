@@ -13,6 +13,7 @@ enum class Categoria(val nome: String, val curto: String) {
     CORE("Core", "Core"),
     BARRA("Barra 20 kg", "Barra"),
     CORRIDA("Corrida parada", "Corrida"),
+    FOCO("Treino de foco", "Foco"),
 }
 
 /** Uma faixa do exercicio: a partir de [nivel], vira esta variacao. */
@@ -35,6 +36,7 @@ data class Exercicio(
     val faixas: List<Faixa>,
     val barra: Boolean = false,
     val unidade: String = "reps",
+    val foco: Foco? = null,
 ) {
     fun faixa(nivel: Int): Faixa = faixas.last { nivel >= it.nivel }
 
@@ -225,6 +227,46 @@ object Catalogo {
         Exercicio(
             "pulos_tempo", Categoria.CORRIDA, Tipo.TEMPO, Anim.PULO, false, false,
             listOf(Faixa(1, "Pulos por tempo", 20, 3.0, 90, "Pulos curtos sem parar até o tempo acabar.")),
+        ),
+        Exercicio(
+            "mira", Categoria.FOCO, Tipo.TEMPO, Anim.MIRA, false, false,
+            listOf(
+                Faixa(1, "Mira firme", 15, 1.5, 60, "Braço do relógio esticado à frente, na altura do ombro, como se mirasse. Só conta o tempo com o ponto dentro do círculo."),
+                Faixa(15, "Mira firme com halter 8 kg", 15, 1.0, 45, "Mesma mira, segurando um halter. O círculo continua apertando."),
+            ),
+            foco = Foco.Mira,
+        ),
+        Exercicio(
+            "equilibrio", Categoria.FOCO, Tipo.TEMPO, Anim.EQUILIBRIO, false, false,
+            listOf(
+                Faixa(1, "Equilíbrio num pé", 20, 2.0, 90, "Num pé só, braço do relógio colado no corpo. Troca a perna a cada série. Balançou, o tempo para."),
+                Faixa(12, "Equilíbrio de olhos fechados", 15, 1.5, 60, "Mesmo apoio, de olhos fechados. Bipe e vibração avisam quando sai do eixo."),
+            ),
+            foco = Foco.Equilibrio,
+        ),
+        Exercicio(
+            "reflexo", Categoria.FOCO, Tipo.REPS, Anim.REFLEXO, false, false,
+            listOf(
+                Faixa(1, "Reflexo", 8, 0.5, 20, "Toca a tela assim que o alvo amarelo aparecer. Tocar antes é queimar a largada."),
+                Faixa(8, "Reflexo com isca", 10, 0.5, 25, "Alvo vermelho é isca: não toca. A janela pra reagir encurta a cada nível."),
+            ),
+            unidade = "alvos",
+            foco = Foco.Reflexo,
+        ),
+        Exercicio(
+            "respiracao", Categoria.FOCO, Tipo.REPS, Anim.RESPIRA, false, false,
+            listOf(
+                Faixa(1, "Respiração caixa 4 s", 4, 0.3, 8, "Inspira, segura, solta e segura, 4 s cada. Segue o anel e a vibração."),
+                Faixa(10, "Respiração caixa 5 s", 5, 0.3, 10, "Mesmo ciclo, 5 s por fase."),
+                Faixa(20, "Respiração caixa 6 s", 5, 0.25, 10, "Mesmo ciclo, 6 s por fase."),
+            ),
+            unidade = "ciclos",
+            foco = Foco.Respiracao,
+        ),
+        Exercicio(
+            "folego", Categoria.FOCO, Tipo.TEMPO, Anim.RESPIRA, false, false,
+            listOf(Faixa(1, "Fôlego", 20, 2.0, 90, "Sentado. Três respirações guiadas, prende o ar e toca quando soltar. Nunca na água; tonteou, solta.")),
+            foco = Foco.Folego,
         ),
     )
 

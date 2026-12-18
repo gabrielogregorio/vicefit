@@ -125,6 +125,26 @@ enum class Anim(val a: Pose, val b: Pose, val ms: Int) {
         Pose(50f, 17f, 50f, 28f, 50f, 55f, 52f, 72f, 50f, 90f, 62f, 58f, 60f, 75f, 58f, 39f, 62f, 29f, 42f, 39f, 47f, 49f),
         330,
     ),
+    MIRA(
+        Pose(50f, 17f, 50f, 28f, 50f, 55f, 52f, 72f, 50f, 90f, 52f, 72f, 50f, 90f, 62f, 30f, 74f, 30f, 62f, 30f, 74f, 30f),
+        Pose(50f, 17f, 50f, 28f, 50f, 55f, 52f, 72f, 50f, 90f, 52f, 72f, 50f, 90f, 62f, 31f, 74f, 31.5f, 62f, 31f, 74f, 31.5f),
+        900,
+    ),
+    EQUILIBRIO(
+        Pose(50f, 17f, 50f, 28f, 50f, 55f, 51f, 72f, 50f, 90f, 62f, 62f, 60f, 78f, 40f, 34f, 29f, 38f, 60f, 34f, 71f, 38f),
+        Pose(51f, 17f, 51f, 28f, 50f, 55f, 51f, 72f, 50f, 90f, 62f, 63f, 60f, 79f, 40f, 32f, 29f, 35f, 60f, 36f, 71f, 41f),
+        1600,
+    ),
+    REFLEXO(
+        Pose(50f, 18f, 50f, 29f, 50f, 55f, 54f, 72f, 56f, 90f, 46f, 72f, 44f, 90f, 58f, 40f, 60f, 30f, 56f, 42f, 60f, 32f),
+        Pose(51f, 18f, 51f, 29f, 50f, 55f, 54f, 72f, 56f, 90f, 46f, 72f, 44f, 90f, 64f, 30f, 78f, 29f, 56f, 42f, 60f, 32f),
+        600,
+    ),
+    RESPIRA(
+        Pose(50f, 17f, 50f, 28f, 50f, 55f, 52f, 72f, 50f, 90f, 52f, 72f, 50f, 90f, 51f, 42f, 53f, 56f, 51f, 42f, 53f, 56f),
+        Pose(50f, 15.5f, 50f, 26.5f, 50f, 55f, 52f, 72f, 50f, 90f, 52f, 72f, 50f, 90f, 54f, 40f, 58f, 52f, 54f, 40f, 58f, 52f),
+        4000,
+    ),
 }
 
 /** Boneco neon em loop entre as poses A e B. */

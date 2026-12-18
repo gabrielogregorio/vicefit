@@ -10,7 +10,10 @@ class Gravacao(val arquivo: File) {
     /** Id do exercicio: 3o campo do nome (data-hora-id-sN-rN). */
     val exercicio: String = nome.split("-")[2]
 
-    /** Quantas reps o relogio contou ao vivo (sufixo -rN). */
+    /** Nivel na hora da gravacao (-nN), so nas series de foco: a tolerancia depende dele. */
+    val nivel: Int? = Regex("-n(\\d+)-r").find(nome)?.groupValues?.get(1)?.toInt()
+
+    /** Quantas reps (ou segundos estaveis, no foco) o relogio contou ao vivo (sufixo -rN). */
     val contouNoRelogio: Int = nome.substringAfterLast("-r").toInt()
 
     fun linhas(): List<List<Float>> {
@@ -38,6 +41,33 @@ class Gravacao(val arquivo: File) {
         }
 
         return tempos
+    }
+
+    /**
+     * Passa a serie de mira/equilibrio pela Estabilidade atual. Devolve os segundos estaveis depois do GO (o sensor liga 1,5 s antes dele) e a fracao de amostras que bate com o estado gravado.
+     */
+    fun replayFoco(foco: Foco, nivel: Int): Pair<Float, Float> {
+        val mira = foco == Foco.Mira
+        val e = Estabilidade(
+            if (mira) FocoRegras.tolMira(nivel) else FocoRegras.tolEquilibrio(nivel),
+            if (mira) FocoRegras.ACEL_MIRA else FocoRegras.ACEL_EQUILIBRIO,
+        )
+        var estavel = 0f
+        var iguais = 0
+        var tAnt = -1f
+        val ls = linhas()
+        ls.forEach { v ->
+            e.amostra(v[0], v[1], v[2], v[3], v[4], v[5], v[6])
+            if (e.estavel == (v[8] == 1f)) {
+                iguais += 1
+            }
+            if (tAnt >= 0f && e.estavel && v[0] >= 1.5f) {
+                estavel += v[0] - tAnt
+            }
+            tAnt = v[0]
+        }
+
+        return estavel to iguais / ls.size.toFloat()
     }
 
     companion object {

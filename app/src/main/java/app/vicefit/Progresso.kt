@@ -43,7 +43,25 @@ class Progresso(ctx: Context) {
     var feitosHoje by mutableStateOf(carregarFeitos())
         private set
 
+    /** Nome no topo do Status (o "JASON & LUCIA" do menu de pausa). Toca nele pra editar. */
+    var nome by mutableStateOf(sp.getString("nome", null) ?: NOME_PADRAO)
+        private set
+
+    /** Troca o nome (ate 18 letras); vazio volta pro padrao. */
+    fun renomear(novo: String) {
+        nome = novo.trim().take(NOME_MAX).ifEmpty { NOME_PADRAO }
+        sp.edit().putString("nome", nome).apply()
+    }
+
     private var ultimoDia: LocalDate? = sp.getString("ultimo", null)?.let(LocalDate::parse)
+
+    init {
+        // treino de foco entrou depois: vai pras metas uma vez so; quem desmarcar depois fica desmarcado
+        if (!sp.getBoolean("foco_nas_metas", false)) {
+            objetivos = objetivos + Catalogo.daCategoria(Categoria.FOCO).map { it.id }
+            sp.edit().putStringSet("objetivos", objetivos).putBoolean("foco_nas_metas", true).apply()
+        }
+    }
 
     private fun carregarFeitos(): Set<String> {
         val dia = sp.getString("feitosDia", null)
@@ -109,6 +127,27 @@ class Progresso(ctx: Context) {
         salvar()
 
         return Resultado(true, antes, nivel, sequencia, feitosHoje.size)
+    }
+
+    /** Melhor marca guardada (fôlego em s, reflexo em ms). 0 = nunca fez. */
+    fun recorde(chave: String): Int = sp.getInt("rec_$chave", 0)
+
+    /** Guarda [valor] se bater o recorde. Devolve true se for recorde novo. */
+    fun registrarRecorde(chave: String, valor: Int, menorMelhor: Boolean = false): Boolean {
+        val atual = recorde(chave)
+        val bateu = atual == 0 || (if (menorMelhor) valor < atual else valor > atual)
+        if (bateu && valor > 0) {
+            sp.edit().putInt("rec_$chave", valor).apply()
+
+            return true
+        }
+
+        return false
+    }
+
+    companion object {
+        const val NOME_PADRAO = "Seu nome"
+        const val NOME_MAX = 18
     }
 
     private fun salvar() {

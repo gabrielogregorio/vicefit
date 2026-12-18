@@ -45,11 +45,25 @@ adb pull /sdcard/Android/data/app.vicefit/files/sensores ./sensores-reais/
 
 ### Gold (regressão com séries reais)
 
-`app/src/test/resources/gold/` guarda 57 séries reais (CSV em gzip) gravadas no relógio com a versão aprovada, cobrindo os 16 exercícios contados pelo sensor. O nome termina em `-rN`, que é quanto o relógio contou ao vivo. `GoldTest` repassa cada uma pelo contador atual e exige o mesmo N. Mudou limiar em `ContadorReps.kt` ou `Catalogo.deteccoes` e o gold quebrou: é regressão, ou (se a mudança for de propósito) grave séries novas e troque o gold. Todo exercício com sensor precisa ter pelo menos uma série gold.
+`app/src/test/resources/gold/` guarda 57 séries reais de reps (mais 5 de foco) (CSV em gzip) gravadas no relógio com a versão aprovada, cobrindo os 16 exercícios contados pelo sensor. O nome termina em `-rN`, que é quanto o relógio contou ao vivo. `GoldTest` repassa cada uma pelo contador atual e exige o mesmo N. Mudou limiar em `ContadorReps.kt` ou `Catalogo.deteccoes` e o gold quebrou: é regressão, ou (se a mudança for de propósito) grave séries novas e troque o gold. Todo exercício com sensor precisa ter pelo menos uma série gold.
+
+## Treino de foco
+
+- **Mira firme** e **Equilíbrio**: a referência é a pose do fim da contagem de 8 s. Só conta o tempo com o desvio (ângulo da gravidade) e o tremor dentro do limite; a mira aperta a cada nível. Gravam CSV como as séries de reps (sinal = desvio em graus, `-rN` = segundos dentro).
+- **Reflexo**: alvo em hora aleatória, mede do quadro desenhado até o dedo encostar. Tocar antes queima a largada; a partir do nível 8 aparece isca vermelha. Guarda o recorde de média.
+- **Respiração caixa**: 4 fases guiadas por anel e vibração, 4 s (5 s no nível 10, 6 s no 20).
+- **Fôlego**: 3 respirações guiadas, prende e toca ao soltar; bateu a meta, o app manda soltar. Guarda o recorde.
+
+Os 5 entram nos objetivos (★) uma vez, na primeira abertura depois da atualização; dá pra desmarcar em Objetivos. O gold também cobre mira e equilíbrio: o CSV leva o nível (`-nN`), porque a tolerância depende dele, e o `GoldTest` exige o mesmo estado amostra a amostra.
+
+## Nome do jogador
+
+Padrão "Seu nome". Toca no nome (topo do Fitness ou do Status) e digita no teclado do relógio; confirmar vazio mantém o atual. A bolinha do Fitness mostra a inicial.
 
 ## Arquivos
 
-- `Exercicios.kt` - 24 exercícios em 5 categorias (Força, Cardio, Core, Barra 20 kg, Corrida parada) e a curva de dificuldade
+- `Exercicios.kt` - 29 exercícios em 6 categorias (Força, Cardio, Core, Barra 20 kg, Corrida parada, Foco) e a curva de dificuldade
+- `Foco.kt` / `FocoTelas.kt` - treino de foco: mira firme, equilíbrio, reflexo, respiração caixa e fôlego
 - `Progresso.kt` - nível, sequência, objetivos (SharedPreferences)
 - `Boneco.kt` - boneco neon animado por pose-chave, um por exercício
 - `Telas.kt` / `Tema.kt` - telas e visual

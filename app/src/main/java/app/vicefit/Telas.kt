@@ -13,6 +13,15 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -49,6 +58,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
@@ -225,7 +235,7 @@ fun TelaFitness(prog: Progresso, sfx: Sfx, abrirCategoria: (Categoria) -> Unit, 
             item {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Ui("Seu nome", 15.sp, Gta.Branco, peso = FontWeight.Bold)
+                        NomeEditavel(prog, 15.sp, menu = false)
                         Ui(if (prog.missaoCumpridaHoje()) "Treinado" else "Saudável", 12.sp, Gta.Saudavel, peso = FontWeight.SemiBold)
                     }
                     Box(
@@ -235,7 +245,7 @@ fun TelaFitness(prog: Progresso, sfx: Sfx, abrirCategoria: (Categoria) -> Unit, 
                             .background(Brush.linearGradient(listOf(Color(0xFF8A7768), Color(0xFF3B302B))))
                             .border(1.5.dp, Gta.Divisor, CircleShape),
                         contentAlignment = Alignment.Center,
-                    ) { Ui("C", 13.sp, Color.White, peso = FontWeight.Bold) }
+                    ) { Ui(prog.nome.first().uppercase(), 13.sp, Color.White, peso = FontWeight.Bold) }
                 }
             }
             item { Ui("Fitness", 12.sp, Gta.Cinza, Modifier.fillMaxWidth().padding(start = 8.dp), peso = FontWeight.Medium) }
@@ -294,6 +304,7 @@ fun TelaFitness(prog: Progresso, sfx: Sfx, abrirCategoria: (Categoria) -> Unit, 
                                 Categoria.CORE -> Icone.OLHO
                                 Categoria.BARRA -> Icone.HALTER
                                 Categoria.CORRIDA -> Icone.PESSOA
+                                Categoria.FOCO -> Icone.MIRA
                             }
                             Anel(feitos / lista.size.toFloat(), cor, icone)
                         }
@@ -414,6 +425,8 @@ fun TelaExercicio(prog: Progresso, sfx: Sfx, id: String, aoMissao: (Resultado) -
     val cor = Gta.cor(ex.cat)
     val nivel = prog.nivel
     val series = Progressao.series(nivel)
+    // foco cansa a cabeca, nao o musculo: descanso curto
+    val descanso = if (ex.cat == Categoria.FOCO) 30 else Progressao.descanso(nivel)
     var etapa by remember { mutableStateOf<Etapa>(Etapa.Pronto) }
     val ctx = LocalContext.current
     DisposableEffect(Unit) {
@@ -424,7 +437,7 @@ fun TelaExercicio(prog: Progresso, sfx: Sfx, id: String, aoMissao: (Resultado) -
 
     fun serieFeita(n: Int) {
         if (n + 1 < series) {
-            etapa = Etapa.Descanso(n + 1, Progressao.descanso(nivel))
+            etapa = Etapa.Descanso(n + 1, descanso)
 
             return
         }
@@ -443,7 +456,7 @@ fun TelaExercicio(prog: Progresso, sfx: Sfx, id: String, aoMissao: (Resultado) -
                 item { Ui(ex.nome(nivel), 16.sp, cor, peso = FontWeight.Bold, alinhar = TextAlign.Center) }
                 item {
                     Ui(
-                        "$series séries × ${ex.alvoTexto(nivel)}\ndescanso ${Progressao.descanso(nivel)} s",
+                        "$series séries × ${ex.alvoTexto(nivel)}\ndescanso $descanso s",
                         12.sp,
                         Gta.Cinza,
                         peso = FontWeight.Medium,
@@ -480,7 +493,7 @@ fun TelaExercicio(prog: Progresso, sfx: Sfx, id: String, aoMissao: (Resultado) -
                 }
             }
 
-            is Etapa.Serie -> SerieAtiva(ex, nivel, cor, e.n, series, sfx) { serieFeita(e.n) }
+            is Etapa.Serie -> SerieAtiva(prog, ex, nivel, cor, e.n, series, sfx) { serieFeita(e.n) }
             is Etapa.Descanso -> Descanso(e, cor, series, sfx) { etapa = Etapa.Serie(e.proxima) }
             Etapa.Concluido -> Concluido(prog, cor, sfx, aoVoltar)
         }
@@ -489,7 +502,7 @@ fun TelaExercicio(prog: Progresso, sfx: Sfx, id: String, aoMissao: (Resultado) -
 
 /** Contorno fino da tela com as series feitas e o tracinho branco na ponta. */
 @Composable
-private fun AnelBorda(fracao: Float, cor: Color) {
+internal fun AnelBorda(fracao: Float, cor: Color) {
     Canvas(Modifier.fillMaxSize()) {
         val traco = 4.dp.toPx()
         val tl = Offset(traco, traco)
@@ -508,7 +521,12 @@ private fun AnelBorda(fracao: Float, cor: Color) {
 }
 
 @Composable
-private fun SerieAtiva(ex: Exercicio, nivel: Int, cor: Color, n: Int, total: Int, sfx: Sfx, aoFeito: () -> Unit) {
+private fun SerieAtiva(prog: Progresso, ex: Exercicio, nivel: Int, cor: Color, n: Int, total: Int, sfx: Sfx, aoFeito: () -> Unit) {
+    if (ex.foco != null) {
+        SerieFoco(prog, ex, ex.foco, nivel, cor, n, total, sfx, aoFeito)
+
+        return
+    }
     if (ex.tipo == Tipo.REPS && ex.deteccao != null) {
         SerieSensor(ex, nivel, cor, n, total, sfx, aoFeito)
 
@@ -770,7 +788,7 @@ fun TelaStatus(prog: Progresso) {
         Lista(centro = 1, espaco = 0, lateral = 22) {
             item {
                 Column(Modifier.fillMaxWidth().padding(bottom = 6.dp)) {
-                    Menu("Seu nome", 22.sp, Gta.Branco)
+                    NomeEditavel(prog, 22.sp, menu = true)
                     Box(Modifier.fillMaxWidth().height(1.5.dp).background(Gta.MenuRosa))
                 }
             }
@@ -790,6 +808,55 @@ fun TelaStatus(prog: Progresso) {
             Categoria.entries.forEach { c ->
                 item { LinhaMenu(c.curto, "Lvl ${prog.nivel}", apagado = true) }
             }
+        }
+    }
+}
+
+/** Nome do jogador (Fitness e Status): toca e vira campo de texto com o teclado do relogio; Ok ou Enter salva. */
+@Composable
+private fun NomeEditavel(prog: Progresso, tamanho: TextUnit, menu: Boolean) {
+    var editando by remember { mutableStateOf(false) }
+    if (!editando) {
+        val m = Modifier.fillMaxWidth().clickable { editando = true }
+        if (menu) {
+            Menu(prog.nome, tamanho, Gta.Branco, m)
+        } else {
+            Ui(prog.nome, tamanho, Gta.Branco, m, FontWeight.Bold, linhas = 1)
+        }
+
+        return
+    }
+    // abre vazio com o nome atual apagado por baixo: o teclado do relogio ignora a posicao do cursor
+    var texto by remember { mutableStateOf("") }
+    val foco = remember { FocusRequester() }
+    fun salvar() {
+        if (texto.isNotBlank()) {
+            prog.renomear(texto)
+        }
+        editando = false
+    }
+    LaunchedEffect(Unit) { foco.requestFocus() }
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        BasicTextField(
+            texto,
+            { texto = it.take(Progresso.NOME_MAX) },
+            Modifier.weight(1f).focusRequester(foco),
+            singleLine = true,
+            textStyle = TextStyle(color = Gta.Branco, fontSize = tamanho, fontFamily = if (menu) Gta.Barlow else Gta.Manrope, fontWeight = FontWeight.SemiBold),
+            cursorBrush = SolidColor(Gta.MenuRosa),
+            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Done),
+            keyboardActions = KeyboardActions(onDone = { salvar() }),
+            decorationBox = { campo ->
+                Box {
+                    if (texto.isEmpty()) {
+                        Ui(prog.nome, tamanho, Gta.Branco.copy(alpha = 0.4f), linhas = 1)
+                    }
+                    campo()
+                }
+            },
+        )
+        Box(Modifier.width(40.dp)) {
+            BotaoGta("Ok", altura = 26.dp, destaque = Gta.MenuRosa) { salvar() }
         }
     }
 }
@@ -890,4 +957,4 @@ fun TelaWasted(nivel: Int, sfx: Sfx, aoContinuar: () -> Unit) {
 }
 
 /** Segundos da contagem antes da serie com sensor. O relogio calibra a posicao nos ultimos 2,6 s. */
-private const val CONTAGEM_INICIAL = 8
+internal const val CONTAGEM_INICIAL = 8

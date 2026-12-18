@@ -71,6 +71,8 @@ object Gta {
     val MenuRosa = Color(0xFFF07BB2)
     val CorBarra = Color(0xFFFFC46B)
     val Corrida = Color(0xFF6FC3FF)
+    val Foco = Color(0xFFF5E05A)
+    val Falha = Color(0xFFE5484D)
     val MenuLinha = Color(0x55FFFFFF)
 
     val Manrope = FontFamily(
@@ -90,10 +92,11 @@ object Gta {
         Categoria.CORE -> Core
         Categoria.BARRA -> CorBarra
         Categoria.CORRIDA -> Corrida
+        Categoria.FOCO -> Foco
     }
 }
 
-enum class Icone { CORACAO, RAIO, OLHO, AMPULHETA, RELOGIO, ESTRELA, CHECK, PESSOA, HALTER, MENSAGEM }
+enum class Icone { CORACAO, RAIO, OLHO, AMPULHETA, RELOGIO, ESTRELA, CHECK, PESSOA, HALTER, MENSAGEM, MIRA }
 
 // ---------------------------------------------------------------- texto
 
@@ -391,6 +394,15 @@ fun DrawScope.desenharIcone(icone: Icone, cor: Color, c: Offset, s: Float) {
                 drawRect(cor, Offset(c.x + sx * h * 0.7f - h * 0.14f, c.y - h * 0.5f), Size(h * 0.28f, h))
                 drawRect(cor, Offset(c.x + sx * h * 0.95f - h * 0.09f, c.y - h * 0.3f), Size(h * 0.18f, h * 0.6f))
             }
+        }
+
+        Icone.MIRA -> {
+            drawCircle(cor, h * 0.72f, c, style = Stroke(s * 0.11f))
+            drawLine(cor, Offset(c.x - h, c.y), Offset(c.x - h * 0.35f, c.y), s * 0.11f, StrokeCap.Round)
+            drawLine(cor, Offset(c.x + h * 0.35f, c.y), Offset(c.x + h, c.y), s * 0.11f, StrokeCap.Round)
+            drawLine(cor, Offset(c.x, c.y - h), Offset(c.x, c.y - h * 0.35f), s * 0.11f, StrokeCap.Round)
+            drawLine(cor, Offset(c.x, c.y + h * 0.35f), Offset(c.x, c.y + h), s * 0.11f, StrokeCap.Round)
+            drawCircle(cor, h * 0.13f, c)
         }
 
         Icone.MENSAGEM -> {
