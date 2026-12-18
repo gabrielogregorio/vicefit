@@ -1,6 +1,6 @@
 # vicefit
 
-App de treino pro Galaxy Watch 7 (Wear OS 5, standalone) copiando a UI do celular do GTA VI: home com papel de parede, card de Lembretes e ícones redondos; app Fitness com os cards grafite (Força rosa, Cardio menta, Core lilás), anel com ícone e "Janela de treino"; Status e MISSÃO CUMPRIDA no estilo do menu de pausa. Prints de referência em `referencias/`.
+App de treino pro Galaxy Watch 7 (Wear OS 5, standalone) copiando a UI do celular do GTA VI: home com papel de parede, card de Lembretes e ícones redondos; app Fitness com os cards grafite (Força rosa, Cardio menta, Core lilás), anel com ícone e "Janela de treino"; Status e MISSÃO CUMPRIDA no estilo do menu de pausa. Prints de referência em `referencias/` (fora do git).
 
 ## Instalar no relógio
 
@@ -10,6 +10,8 @@ adb pair    <IP>:<PORTA_PAREAMENTO>   # código que o relógio mostra
 adb connect <IP>:<PORTA_CONEXAO>
 adb install -r dist/vicefit.apk
 ```
+
+As portas mudam a cada vez que a depuração sem fio liga. Pra achar as anunciadas na rede: `avahi-browse -rtp _adb-tls-connect._tcp` (conexão) e `_adb-tls-pairing._tcp` (pareamento). O Wi-Fi do relógio dorme com a tela apagada: deixe a tela acesa enquanto usa o adb. Instalar com `-r` mantém nível, objetivos, perfil e histórico.
 
 ## Build
 
@@ -23,7 +25,7 @@ ANDROID_SERIAL=emulator-5554 tools/prints.sh /tmp/prints   # instala e tira prin
 
 Emulador: AVD `Wear_OS_Large_Round` **com `-gpu host`**. Com `swiftshader_indirect` o emulador 36.5 dá segfault quando a tela de treino abre (bug do emulador, não do app).
 
-Abrir direto numa tela (teste): `adb shell am start -n app.vicefit/.MainActivity --es tela treino` (`home`, `fitness`, `objetivos`, `status`, `cumprida`, `wasted`; rotas com argumento, tipo `ex/remada`, só abrem certo navegando pelo app).
+Abrir direto numa tela (teste): `adb shell am start -n app.vicefit/.MainActivity --es tela treino` (`home`, `fitness`, `objetivos`, `status`, `ajustes`, `evolucao`, `cumprida`, `wasted`; rotas com argumento, tipo `ex/remada` ou `ajustar/peso`, só abrem certo navegando pelo app).
 
 ## Regras de progressão
 
@@ -42,6 +44,8 @@ adb pull /sdcard/Android/data/app.vicefit/files/sensores ./sensores-reais/
 ./gradlew :app:testReleaseUnitTest   # testes sintéticos + gold + repasse das séries reais
 # puxar pra sensores-reais/sensores (fora do git); o resultado sai em app/build/replay-real.csv
 ```
+
+Testes (`app/src/test`, rodam na JVM, sem relógio): `ContadorRepsTest` (sinais sintéticos), `GoldTest` (séries reais), `FocoTest` (estabilidade, respiração, reflexo), `PerfilTest` (IMC, gordura, histórico) e `ReplayRealTest` (só gera o CSV de comparação).
 
 ### Gold (regressão com séries reais)
 
