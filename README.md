@@ -56,13 +56,19 @@ adb pull /sdcard/Android/data/app.vicefit/files/sensores ./sensores-reais/
 
 Os 5 entram nos objetivos (★) uma vez, na primeira abertura depois da atualização; dá pra desmarcar em Objetivos. O gold também cobre mira e equilíbrio: o CSV leva o nível (`-nN`), porque a tolerância depende dele, e o `GoldTest` exige o mesmo estado amostra a amostra.
 
-## Nome do jogador
+## Ajustes (perfil)
 
-Padrão "Seu nome". Toca no nome (topo do Fitness ou do Status) e digita no teclado do relógio; confirmar vazio mantém o atual. A bolinha do Fitness mostra a inicial.
+App de engrenagem na home (ou toque no nome no Fitness/Status):
+- **Nome** pela entrada de texto do sistema (teclado, voz ou escrita à mão), padrão "Seu nome".
+- **Peso, altura e idade**: tela própria com botões e coroa/bisel; o IMC muda ao vivo e só grava no Salvar.
+- **Sexo**: toque alterna.
+- **IMC** com a faixa da OMS e, com idade e sexo, gordura estimada pela fórmula de Deurenberg (1991).
+- **Evolução**: gráfico do peso e histórico de toda mudança (inclusive nome), do mais novo pro mais velho. Fica só no relógio, em `files/perfil-historico.txt` (uma linha `quando;campo;valor` por mudança).
 
 ## Arquivos
 
 - `Exercicios.kt` - 29 exercícios em 6 categorias (Força, Cardio, Core, Barra 20 kg, Corrida parada, Foco) e a curva de dificuldade
+- `Perfil.kt` / `AjustesTelas.kt` - perfil, IMC, histórico e as telas de ajustes e evolução
 - `Foco.kt` / `FocoTelas.kt` - treino de foco: mira firme, equilíbrio, reflexo, respiração caixa e fôlego
 - `Progresso.kt` - nível, sequência, objetivos (SharedPreferences)
 - `Boneco.kt` - boneco neon animado por pose-chave, um por exercício

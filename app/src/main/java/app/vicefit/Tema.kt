@@ -96,7 +96,7 @@ object Gta {
     }
 }
 
-enum class Icone { CORACAO, RAIO, OLHO, AMPULHETA, RELOGIO, ESTRELA, CHECK, PESSOA, HALTER, MENSAGEM, MIRA }
+enum class Icone { CORACAO, RAIO, OLHO, AMPULHETA, RELOGIO, ESTRELA, CHECK, PESSOA, HALTER, MENSAGEM, MIRA, ENGRENAGEM }
 
 // ---------------------------------------------------------------- texto
 
@@ -403,6 +403,16 @@ fun DrawScope.desenharIcone(icone: Icone, cor: Color, c: Offset, s: Float) {
             drawLine(cor, Offset(c.x, c.y - h), Offset(c.x, c.y - h * 0.35f), s * 0.11f, StrokeCap.Round)
             drawLine(cor, Offset(c.x, c.y + h * 0.35f), Offset(c.x, c.y + h), s * 0.11f, StrokeCap.Round)
             drawCircle(cor, h * 0.13f, c)
+        }
+
+        Icone.ENGRENAGEM -> {
+            for (i in 0 until 8) {
+                val a = Math.toRadians((i * 45).toDouble())
+                val d = Offset(cos(a).toFloat(), sin(a).toFloat())
+                drawLine(cor, c + d * (h * 0.55f), c + d * (h * 0.95f), s * 0.18f, StrokeCap.Butt)
+            }
+            drawCircle(cor, h * 0.62f, c)
+            drawCircle(Color(0xFF3C4250), h * 0.26f, c)
         }
 
         Icone.MENSAGEM -> {

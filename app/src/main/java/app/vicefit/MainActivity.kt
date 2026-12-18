@@ -19,6 +19,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         sfx = Sfx(this)
         val prog = Progresso(this)
+        val perfil = Perfil(this)
         // abre direto numa tela especifica (uso: teste no emulador)
         val pedida = intent.getStringExtra("tela")
 
@@ -44,6 +45,7 @@ class MainActivity : ComponentActivity() {
                             sfx,
                             abrirCategoria = { c -> nav.navigate("cat/${c.name}") },
                             abrirObjetivos = { nav.navigate("objetivos") },
+                            abrirAjustes = { nav.navigate("ajustes") },
                         )
                     }
                     composable("cat/{c}") { e ->
@@ -63,7 +65,13 @@ class MainActivity : ComponentActivity() {
                         )
                     }
                     composable("objetivos") { TelaObjetivos(prog, sfx) }
-                    composable("status") { TelaStatus(prog) }
+                    composable("status") { TelaStatus(prog, perfil) { nav.navigate("ajustes") } }
+                    composable("ajustes") { TelaAjustes(prog, perfil, sfx) { rota -> nav.navigate(rota) } }
+                    composable("ajustar/{campo}") { e ->
+                        val campo = Campo.entries.firstOrNull { it.rota == e.arguments?.getString("campo") } ?: Campo.PESO
+                        TelaAjustar(perfil, campo, sfx) { nav.popBackStack() }
+                    }
+                    composable("evolucao") { TelaEvolucao(perfil) }
                     composable("cumprida") {
                         TelaMissaoCumprida(resultado, sfx) {
                             nav.popBackStack("home", inclusive = false)

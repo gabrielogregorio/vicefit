@@ -13,15 +13,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -85,7 +76,7 @@ private fun fracaoDiaRestante(): Float {
 }
 
 @Composable
-private fun Lista(
+internal fun Lista(
     centro: Int = 0,
     espaco: Int = 6,
     lateral: Int = 10,
@@ -113,6 +104,7 @@ fun TelaHome(prog: Progresso, sfx: Sfx, abrir: (String) -> Unit) {
             App("fitness", "Fitness", Icone.CORACAO, Brush.linearGradient(listOf(Color(0xFFFFC43D), Color(0xFFF26B3A)))),
             App("objetivos", "Objetivos", Icone.ESTRELA, Brush.linearGradient(listOf(Color(0xFF39B6E8), Color(0xFF1667B8)))),
             App("status", "Status", Icone.PESSOA, Brush.linearGradient(listOf(Color(0xFF8E5BD8), Color(0xFF3A2B8C)))),
+            App("ajustes", "Ajustes", Icone.ENGRENAGEM, Brush.linearGradient(listOf(Color(0xFF8C96A8), Color(0xFF3C4250)))),
         )
     }
     var foco by remember { mutableIntStateOf(0) }
@@ -152,12 +144,12 @@ fun TelaHome(prog: Progresso, sfx: Sfx, abrir: (String) -> Unit) {
                 Ui(txt, 12.sp, Color(0xFFDADAE2), peso = FontWeight.Medium, linhas = 1)
             }
             Spacer(Modifier.height(14.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 apps.forEachIndexed { i, app ->
-                    Box(Modifier.size(48.dp)) {
+                    Box(Modifier.size(40.dp)) {
                         Box(
                             Modifier
-                                .size(48.dp)
+                                .size(40.dp)
                                 .clip(CircleShape)
                                 .background(app.fundo)
                                 .then(if (foco == i) Modifier.border(2.dp, Color.White, CircleShape) else Modifier)
@@ -180,7 +172,7 @@ fun TelaHome(prog: Progresso, sfx: Sfx, abrir: (String) -> Unit) {
                                     contentAlignment = Alignment.Center,
                                 ) { IconeGta(Icone.CORACAO, Color.White, tamanho = 12.dp) }
                             } else {
-                                IconeGta(app.icone, Color.White, tamanho = 22.dp)
+                                IconeGta(app.icone, Color.White, tamanho = 20.dp)
                             }
                         }
                         if (app.rota == "fitness" && pendentes > 0 && !prog.missaoCumpridaHoje()) {
@@ -227,7 +219,7 @@ private fun Flor(modifier: Modifier) {
 // ---------------------------------------------------------------- app Fitness
 
 @Composable
-fun TelaFitness(prog: Progresso, sfx: Sfx, abrirCategoria: (Categoria) -> Unit, abrirObjetivos: () -> Unit) {
+fun TelaFitness(prog: Progresso, sfx: Sfx, abrirCategoria: (Categoria) -> Unit, abrirObjetivos: () -> Unit, abrirAjustes: () -> Unit) {
     LaunchedEffect(Unit) { prog.atualizarDia() }
     val nivel = prog.nivel
     FundoPreto {
@@ -235,7 +227,7 @@ fun TelaFitness(prog: Progresso, sfx: Sfx, abrirCategoria: (Categoria) -> Unit, 
             item {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        NomeEditavel(prog, 15.sp, menu = false)
+                        NomeJogador(prog, 15.sp, menu = false, abrirAjustes)
                         Ui(if (prog.missaoCumpridaHoje()) "Treinado" else "Saudável", 12.sp, Gta.Saudavel, peso = FontWeight.SemiBold)
                     }
                     Box(
@@ -783,12 +775,12 @@ private fun Concluido(prog: Progresso, cor: Color, sfx: Sfx, aoVoltar: () -> Uni
 // ---------------------------------------------------------------- status (menu de pausa)
 
 @Composable
-fun TelaStatus(prog: Progresso) {
+fun TelaStatus(prog: Progresso, perfil: Perfil, abrirAjustes: () -> Unit) {
     FundoMenu {
         Lista(centro = 1, espaco = 0, lateral = 22) {
             item {
                 Column(Modifier.fillMaxWidth().padding(bottom = 6.dp)) {
-                    NomeEditavel(prog, 22.sp, menu = true)
+                    NomeJogador(prog, 22.sp, menu = true, abrirAjustes)
                     Box(Modifier.fillMaxWidth().height(1.5.dp).background(Gta.MenuRosa))
                 }
             }
@@ -803,6 +795,9 @@ fun TelaStatus(prog: Progresso) {
                 "Ritmo" to Progressao.ritmo(prog.nivel),
                 "Séries" to "${Progressao.series(prog.nivel)}",
                 "Descanso" to "${Progressao.descanso(prog.nivel)} s",
+            ) + listOfNotNull(
+                if (perfil.peso > 0f) "Peso" to "${Saude.num(perfil.peso)} kg" else null,
+                perfil.imc?.let { "IMC" to Saude.num(it) },
             )
             linhas.forEach { (k, v) -> item { LinhaMenu(k, v) } }
             Categoria.entries.forEach { c ->
@@ -812,52 +807,14 @@ fun TelaStatus(prog: Progresso) {
     }
 }
 
-/** Nome do jogador (Fitness e Status): toca e vira campo de texto com o teclado do relogio; Ok ou Enter salva. */
+/** Nome do jogador (Fitness e Status): toca e abre Ajustes, onde se edita. */
 @Composable
-private fun NomeEditavel(prog: Progresso, tamanho: TextUnit, menu: Boolean) {
-    var editando by remember { mutableStateOf(false) }
-    if (!editando) {
-        val m = Modifier.fillMaxWidth().clickable { editando = true }
-        if (menu) {
-            Menu(prog.nome, tamanho, Gta.Branco, m)
-        } else {
-            Ui(prog.nome, tamanho, Gta.Branco, m, FontWeight.Bold, linhas = 1)
-        }
-
-        return
-    }
-    // abre vazio com o nome atual apagado por baixo: o teclado do relogio ignora a posicao do cursor
-    var texto by remember { mutableStateOf("") }
-    val foco = remember { FocusRequester() }
-    fun salvar() {
-        if (texto.isNotBlank()) {
-            prog.renomear(texto)
-        }
-        editando = false
-    }
-    LaunchedEffect(Unit) { foco.requestFocus() }
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        BasicTextField(
-            texto,
-            { texto = it.take(Progresso.NOME_MAX) },
-            Modifier.weight(1f).focusRequester(foco),
-            singleLine = true,
-            textStyle = TextStyle(color = Gta.Branco, fontSize = tamanho, fontFamily = if (menu) Gta.Barlow else Gta.Manrope, fontWeight = FontWeight.SemiBold),
-            cursorBrush = SolidColor(Gta.MenuRosa),
-            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Done),
-            keyboardActions = KeyboardActions(onDone = { salvar() }),
-            decorationBox = { campo ->
-                Box {
-                    if (texto.isEmpty()) {
-                        Ui(prog.nome, tamanho, Gta.Branco.copy(alpha = 0.4f), linhas = 1)
-                    }
-                    campo()
-                }
-            },
-        )
-        Box(Modifier.width(40.dp)) {
-            BotaoGta("Ok", altura = 26.dp, destaque = Gta.MenuRosa) { salvar() }
-        }
+private fun NomeJogador(prog: Progresso, tamanho: TextUnit, menu: Boolean, abrirAjustes: () -> Unit) {
+    val m = Modifier.fillMaxWidth().clickable { abrirAjustes() }
+    if (menu) {
+        Menu(prog.nome, tamanho, Gta.Branco, m)
+    } else {
+        Ui(prog.nome, tamanho, Gta.Branco, m, FontWeight.Bold, linhas = 1)
     }
 }
 
