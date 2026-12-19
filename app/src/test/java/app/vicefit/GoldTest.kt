@@ -6,62 +6,70 @@ import org.junit.Test
 import java.io.File
 
 /**
- * Versao gold (2026-12-18): series reais gravadas no relogio com o app aprovado. O contador atual tem que repetir, serie por serie, a contagem que o relogio deu ao vivo. Mexeu em ContadorReps ou nos parametros de Catalogo.deteccoes e quebrou aqui? E regressao.
+ * Gold version (2026-12-18): real sets recorded on the watch with the approved app. The current counter has to repeat, set by set, the count the watch gave live. Changed RepCounter or the Catalog.detections parameters and this broke? That is a regression.
  */
 class GoldTest {
-    private val gravacoes = File(javaClass.getResource("/gold")!!.toURI())
+    private val recordings = File(javaClass.getResource("/gold")!!.toURI())
         .listFiles()!!
         .filter { it.name.endsWith(".csv.gz") }
         .sortedBy { it.name }
-        .map(::Gravacao)
+        .map(::Recording)
 
     @Test
-    fun contagemIgualAoRelogio() {
-        val erros = gravacoes.filter { it.nivel == null }.mapNotNull { g ->
-            val det = Catalogo.deteccoes[g.exercicio] ?: return@mapNotNull "${g.arquivo.name}: exercicio sem deteccao"
-            val agora = g.replay(det).size
-            if (agora == g.contouNoRelogio) {
+    fun countMatchesTheWatch() {
+        val errors = recordings.filter { it.level == null }.mapNotNull { r ->
+            val det = Catalog.detections[r.exercise] ?: return@mapNotNull "${r.file.name}: exercise without detection"
+            val now = r.replay(det).size
+            if (now == r.countedOnWatch) {
                 return@mapNotNull null
             }
 
-            "${g.arquivo.name}: relogio ${g.contouNoRelogio}, agora $agora"
+            "${r.file.name}: watch ${r.countedOnWatch}, now $now"
         }
 
-        assertEquals("Series fora do gold:\n" + erros.joinToString("\n"), 0, erros.size)
+        assertEquals("Sets off gold:\n" + errors.joinToString("\n"), 0, errors.size)
     }
 
-    /** Mira firme e equilibrio: mesmo estado amostra a amostra e mesmos segundos dentro (±1 s, a tela soma de 0,1 em 0,1 s). */
+    /** Steady aim and balance: same state sample by sample and the same seconds inside (±1 s, the screen adds 0.1 s at a time). */
     @Test
-    fun focoIgualAoRelogio() {
-        val focos = gravacoes.filter { it.nivel != null }
-        assertTrue("Sem serie gold de foco", focos.isNotEmpty())
-        val erros = focos.mapNotNull { g ->
-            val foco = Catalogo.porId(g.exercicio).foco ?: return@mapNotNull "${g.arquivo.name}: nao e foco"
-            val (segundos, iguais) = g.replayFoco(foco, g.nivel!!)
-            if (iguais >= 0.99f && kotlin.math.abs(segundos - g.contouNoRelogio) <= 1f) {
+    fun focusMatchesTheWatch() {
+        val focus = recordings.filter { it.level != null }
+        assertTrue("No gold focus set", focus.isNotEmpty())
+        val errors = focus.mapNotNull { r ->
+            val f = Catalog.byId(r.exercise).focus ?: return@mapNotNull "${r.file.name}: not a focus exercise"
+            val (seconds, same) = r.replayFocus(f, r.level!!)
+            if (same >= 0.99f && kotlin.math.abs(seconds - r.countedOnWatch) <= 1f) {
                 return@mapNotNull null
             }
 
-            "${g.arquivo.name}: relogio ${g.contouNoRelogio} s, agora %.1f s, %.1f%% das amostras iguais".format(segundos, iguais * 100)
+            "${r.file.name}: watch ${r.countedOnWatch} s, now %.1f s, %.1f%% of samples equal".format(seconds, same * 100)
         }
 
-        assertEquals("Series de foco fora do gold:\n" + erros.joinToString("\n"), 0, erros.size)
+        assertEquals("Focus sets off gold:\n" + errors.joinToString("\n"), 0, errors.size)
     }
 
     @Test
-    fun todoExercicioContadoTemGold() {
-        val cobertos = gravacoes.map { it.exercicio }.toSet()
-        val comSensor = Catalogo.todos.filter { it.foco == Foco.Mira || it.foco == Foco.Equilibrio }.map { it.id }
-        val faltando = Catalogo.deteccoes.keys + comSensor - cobertos
+    fun everySensorExerciseHasGold() {
+        val covered = recordings.map { it.exercise }.toSet()
+        val withSensor = Catalog.all.filter { it.focus == Focus.Aim || it.focus == Focus.Balance }.map { it.id }
+        val missing = Catalog.detections.keys + withSensor - covered
 
-        assertTrue("Exercicios com sensor sem serie gold: $faltando", faltando.isEmpty())
+        assertTrue("Sensor exercises without a gold set: $missing", missing.isEmpty())
     }
 
     @Test
-    fun deteccaoSoParaExercicioDoCatalogo() {
-        val ids = Catalogo.todos.map { it.id }.toSet()
-        val orfas = Catalogo.deteccoes.keys - ids
+    fun detectionOnlyForCatalogExercises() {
+        val ids = Catalog.all.map { it.id }.toSet()
+        val orphans = Catalog.detections.keys - ids
 
-        assertTrue("Deteccao para id inexistente: $orfas", orfas.isEmpty())
+        assertTrue("Detection for a missing id: $orphans", orphans.isEmpty())
+    }
+
+    @Test
+    fun goldFilesUseCatalogIds() {
+        val ids = Catalog.all.map { it.id }.toSet()
+        val unknown = recordings.map { it.exercise }.toSet() - ids
+
+        assertTrue("Gold files with an unknown exercise id: $unknown", unknown.isEmpty())
     }
 }

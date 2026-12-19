@@ -1,0 +1,92 @@
+# Pushing a tag v1.2.3 runs the whole test suite, builds the release APK and publishes it on a GitHub release.
+#
+# Signing (Settings > Secrets and variables > Actions), all four together:
+#   VICEFIT_KEYSTORE_BASE64   keystore (.jks) in base64: base64 -w0 vicefit.jks
+#   VICEFIT_KEYSTORE_PASSWORD, VICEFIT_KEY_ALIAS, VICEFIT_KEY_PASSWORD
+# Without them the APK is signed with the runner's throwaway debug key and the release says so: it installs,
+# but it cannot update an install signed with another key.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing tag to rebuild (v1.2.3)
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: release ${{ inputs.tag || github.ref_name }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      TAG: ${{ inputs.tag || github.ref_name }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/tags/${{ inputs.tag || github.ref_name }}
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+
+      - name: Tag matches versionName
+        run: |
+          version=$(sed -n 's/.*versionName = "\(.*\)".*/\1/p' app/build.gradle.kts)
+          echo "versionName=$version tag=$TAG"
+          if [ "v$version" != "$TAG" ]; then
+            echo "::error::Tag $TAG does not match versionName $version in app/build.gradle.kts"
+            exit 1
+          fi
+
+      - name: Tests
+        run: ./gradlew testDebugUnitTest lintDebug --console=plain
+
+      - name: Keystore
+        env:
+          KEYSTORE_BASE64: ${{ secrets.VICEFIT_KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "::warning::No VICEFIT_KEYSTORE_BASE64 secret: the APK is signed with a throwaway debug key"
+            echo "SIGNED=debug" >> "$GITHUB_ENV"
+            exit 0
+          fi
+          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/vicefit.jks"
+          echo "VICEFIT_KEYSTORE=$RUNNER_TEMP/vicefit.jks" >> "$GITHUB_ENV"
+          echo "SIGNED=release" >> "$GITHUB_ENV"
+
+      - name: Build release APK
+        env:
+          VICEFIT_KEYSTORE_PASSWORD: ${{ secrets.VICEFIT_KEYSTORE_PASSWORD }}
+          VICEFIT_KEY_ALIAS: ${{ secrets.VICEFIT_KEY_ALIAS }}
+          VICEFIT_KEY_PASSWORD: ${{ secrets.VICEFIT_KEY_PASSWORD }}
+        run: |
+          ./gradlew assembleRelease --console=plain
+          cp app/build/outputs/apk/release/app-release.apk "vicefit-$TAG.apk"
+          sha256sum "vicefit-$TAG.apk" > "vicefit-$TAG.apk.sha256"
+
+      - name: Publish
+        run: |
+          note="Wear OS APK. Install: adb install -r vicefit-$TAG.apk"
+          if [ "$SIGNED" = "debug" ]; then
+            note="$note"$'\n\n'"Signed with a throwaway debug key (no release keystore configured): it cannot update an install signed with another key."
+          fi
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "vicefit-$TAG.apk" "vicefit-$TAG.apk.sha256" --clobber
+          else
+            gh release create "$TAG" "vicefit-$TAG.apk" "vicefit-$TAG.apk.sha256" --title "vicefit $TAG" --notes "$note" --verify-tag
+          fi

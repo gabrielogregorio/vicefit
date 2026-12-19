@@ -1,0 +1,536 @@
+package app.vicefit
+
+import kotlin.math.floor
+import kotlin.math.max
+import kotlin.math.min
+
+enum class Kind { REPS, TIME }
+
+/** The tracks of the phone's Fitness app: Strength (pink), Cardio (mint), Core (lilac), plus the extra ones. */
+enum class Category(private val nameText: Localized, private val shortText: Localized) {
+    STRENGTH(t("Treino de força", "Strength training", "Entrenamiento de fuerza"), t("Força", "Strength", "Fuerza")),
+    CARDIO(t("Treino de cardio", "Cardio training", "Entrenamiento de cardio"), t("Cardio", "Cardio", "Cardio")),
+    CORE(t("Core", "Core", "Core"), t("Core", "Core", "Core")),
+    BARBELL(t("Barra 20 kg", "20 kg barbell", "Barra 20 kg"), t("Barra", "Barbell", "Barra")),
+    RUNNING(t("Corrida parada", "Running in place", "Correr en el sitio"), t("Corrida", "Running", "Carrera")),
+    FOCUS(t("Treino de foco", "Focus training", "Entrenamiento de enfoque"), t("Foco", "Focus", "Enfoque")),
+    ;
+
+    val title: String get() = nameText.text
+    val short: String get() = shortText.text
+
+    /** Every text of the category (for the translation test). */
+    val texts: List<Localized> get() = listOf(nameText, shortText)
+}
+
+/** A stage of the exercise: from [level] on, it becomes this variation. */
+data class Stage(
+    val level: Int,
+    val name: Localized,
+    val base: Int,
+    val perLevel: Double,
+    val cap: Int,
+    val tip: Localized,
+)
+
+val UNIT_REPS = t("reps", "reps", "reps")
+
+data class Exercise(
+    val id: String,
+    val category: Category,
+    val kind: Kind,
+    val anim: Anim,
+    val dumbbell: Boolean,
+    val perSide: Boolean,
+    val stages: List<Stage>,
+    val barbell: Boolean = false,
+    val unit: Localized = UNIT_REPS,
+    val focus: Focus? = null,
+) {
+    fun stage(level: Int): Stage = stages.last { level >= it.level }
+
+    /** How the sensor counts this exercise; null = by time or by hand. */
+    val detection: Detection? get() = Catalog.detections[id]
+
+    fun name(level: Int): String = stage(level).name.text
+
+    /** Set target (reps or seconds) at the level. Grows from the start of the current stage. */
+    fun target(level: Int): Int {
+        val s = stage(level)
+        val steps = level - s.level
+        val v = s.base + floor(steps * s.perLevel).toInt()
+
+        return min(v, s.cap)
+    }
+
+    fun targetText(level: Int): String {
+        val a = target(level)
+        if (kind == Kind.TIME) {
+            return "$a s"
+        }
+
+        return if (perSide) tr("$a por lado", "$a per side", "$a por lado") else "$a $unit"
+    }
+}
+
+object Progression {
+    fun sets(level: Int): Int = when {
+        level <= 4 -> 2
+        level <= 14 -> 3
+        level <= 29 -> 4
+        else -> 5
+    }
+
+    /** Rest between sets drops slowly: 75 s at level 1, floor of 30 s. */
+    fun rest(level: Int): Int = max(30, 75 - (level - 1) * 2)
+
+    fun pace(level: Int): String = when {
+        level <= 5 -> tr("LEVE", "LIGHT", "LIGERO")
+        level <= 12 -> tr("MODERADO", "MODERATE", "MODERADO")
+        level <= 22 -> tr("PUXADO", "HARD", "DURO")
+        level <= 35 -> tr("PESADO", "HEAVY", "PESADO")
+        else -> tr("LENDÁRIO", "LEGENDARY", "LEGENDARIO")
+    }
+
+    fun rank(level: Int): String = when {
+        level <= 3 -> tr("Novato da orla", "Beachfront rookie", "Novato del malecón")
+        level <= 7 -> tr("Corredor de praia", "Beach runner", "Corredor de playa")
+        level <= 12 -> tr("Rato de academia", "Gym rat", "Rata de gimnasio")
+        level <= 18 -> tr("Braço direito", "Right-hand man", "Mano derecha")
+        level <= 25 -> tr("Chefe do bairro", "Neighborhood boss", "Jefe del barrio")
+        level <= 35 -> tr("Dono de Vice", "Vice kingpin", "Capo de Vice")
+        else -> tr("Lenda de Leonida", "Leonida legend", "Leyenda de Leonida")
+    }
+
+    fun shape(level: Int): String = when {
+        level <= 5 -> tr("Começando", "Starting out", "Empezando")
+        level <= 12 -> tr("Em forma", "In shape", "En forma")
+        level <= 22 -> tr("Definido", "Toned", "Definido")
+        else -> tr("Sarado", "Ripped", "Marcado")
+    }
+}
+
+object Catalog {
+    val all: List<Exercise> = listOf(
+        Exercise(
+            "squat", Category.STRENGTH, Kind.REPS, Anim.SQUAT, false, false,
+            listOf(
+                Stage(
+                    1, t("Agachamento livre", "Bodyweight squat", "Sentadilla libre"), 8, 1.0, 20,
+                    t(
+                        "Pés na largura do ombro, desce como se fosse sentar. Braços esticados à frente.",
+                        "Feet shoulder-width apart, lower as if sitting down. Arms straight out in front.",
+                        "Pies al ancho de hombros, baja como si fueras a sentarte. Brazos estirados al frente.",
+                    ),
+                ),
+                Stage(
+                    10, t("Agachamento goblet 8 kg", "Goblet squat 8 kg", "Sentadilla goblet 8 kg"), 8, 0.7, 18,
+                    t("Um halter de pé no peito, cotovelos pra dentro.", "One dumbbell upright at your chest, elbows in.", "Una mancuerna vertical en el pecho, codos hacia dentro."),
+                ),
+                Stage(
+                    22, t("Agachamento 2×8 kg", "Squat 2×8 kg", "Sentadilla 2×8 kg"), 10, 0.5, 20,
+                    t("Um halter em cada mão, braços estendidos.", "A dumbbell in each hand, arms extended.", "Una mancuerna en cada mano, brazos extendidos."),
+                ),
+            ),
+        ),
+        Exercise(
+            "pushup", Category.STRENGTH, Kind.REPS, Anim.PUSHUP, false, false,
+            listOf(
+                Stage(
+                    1, t("Flexão inclinada", "Incline push-up", "Flexión inclinada"), 6, 0.7, 15,
+                    t("Mãos num sofá ou mesa firme. Corpo reto.", "Hands on a couch or sturdy table. Body straight.", "Manos en un sofá o mesa firme. Cuerpo recto."),
+                ),
+                Stage(
+                    9, t("Flexão de joelhos", "Knee push-up", "Flexión de rodillas"), 6, 0.6, 15,
+                    t("Joelhos no chão, quadril alinhado.", "Knees on the floor, hips in line.", "Rodillas en el suelo, cadera alineada."),
+                ),
+                Stage(
+                    18, t("Flexão completa", "Full push-up", "Flexión completa"), 5, 0.5, 20,
+                    t("Peito quase no chão, sem afundar o quadril.", "Chest almost to the floor, hips don't sag.", "Pecho casi en el suelo, sin hundir la cadera."),
+                ),
+            ),
+        ),
+        Exercise(
+            "row", Category.STRENGTH, Kind.REPS, Anim.ROW, true, false,
+            listOf(
+                Stage(
+                    1, t("Remada curvada 2×8 kg", "Bent-over row 2×8 kg", "Remo inclinado 2×8 kg"), 8, 0.6, 20,
+                    t("Tronco inclinado, puxa os cotovelos pra trás.", "Torso leaning forward, pull your elbows back.", "Tronco inclinado, lleva los codos hacia atrás."),
+                ),
+            ),
+        ),
+        Exercise(
+            "press", Category.STRENGTH, Kind.REPS, Anim.PRESS, true, false,
+            listOf(
+                Stage(
+                    1, t("Desenvolvimento 2×8 kg", "Shoulder press 2×8 kg", "Press de hombros 2×8 kg"), 6, 0.5, 15,
+                    t("Dos ombros até em cima, sem arquear a lombar.", "From the shoulders all the way up, without arching your lower back.", "De los hombros hasta arriba, sin arquear la zona lumbar."),
+                ),
+            ),
+        ),
+        Exercise(
+            "curl", Category.STRENGTH, Kind.REPS, Anim.CURL, true, false,
+            listOf(
+                Stage(
+                    1, t("Rosca bíceps 2×8 kg", "Biceps curl 2×8 kg", "Curl de bíceps 2×8 kg"), 8, 0.5, 18,
+                    t("Cotovelo colado no corpo, desce devagar.", "Elbows tucked to your body, lower slowly.", "Codo pegado al cuerpo, baja despacio."),
+                ),
+            ),
+        ),
+        Exercise(
+            "lunge", Category.STRENGTH, Kind.REPS, Anim.LUNGE, false, true,
+            listOf(
+                Stage(
+                    1, t("Afundo alternado", "Alternating lunge", "Zancada alterna"), 5, 0.4, 12,
+                    t("Passo à frente, joelho de trás quase no chão.", "Step forward, back knee almost to the floor.", "Paso al frente, rodilla de atrás casi en el suelo."),
+                ),
+                Stage(
+                    12, t("Afundo 2×8 kg", "Lunge 2×8 kg", "Zancada 2×8 kg"), 6, 0.4, 14,
+                    t("Mesmo movimento, um halter em cada mão.", "Same movement, a dumbbell in each hand.", "Mismo movimiento, una mancuerna en cada mano."),
+                ),
+            ),
+        ),
+        Exercise(
+            "romanian_deadlift", Category.STRENGTH, Kind.REPS, Anim.ROMANIAN_DEADLIFT, true, false,
+            listOf(
+                Stage(
+                    1, t("Terra romeno 2×8 kg", "Romanian deadlift 2×8 kg", "Peso muerto rumano 2×8 kg"), 8, 0.6, 20,
+                    t("Quadril pra trás, costas retas, halteres rentes à perna.", "Hips back, back flat, dumbbells close to your legs.", "Cadera atrás, espalda recta, mancuernas pegadas a las piernas."),
+                ),
+            ),
+        ),
+        Exercise(
+            "plank", Category.CORE, Kind.TIME, Anim.PLANK, false, false,
+            listOf(
+                Stage(
+                    1, t("Prancha", "Plank", "Plancha"), 15, 3.0, 120,
+                    t("Antebraços no chão, abdome travado.", "Forearms on the floor, core braced.", "Antebrazos en el suelo, abdomen firme."),
+                ),
+            ),
+        ),
+        Exercise(
+            "jumping_jack", Category.CARDIO, Kind.TIME, Anim.JUMPING_JACK, false, false,
+            listOf(
+                Stage(
+                    1, t("Polichinelo", "Jumping jacks", "Saltos de tijera"), 20, 3.0, 90,
+                    t("Ritmo constante, respira.", "Steady pace, keep breathing.", "Ritmo constante, respira."),
+                ),
+            ),
+        ),
+        Exercise(
+            "bridge", Category.CORE, Kind.REPS, Anim.BRIDGE, false, false,
+            listOf(
+                Stage(
+                    1, t("Ponte de glúteo", "Glute bridge", "Puente de glúteo"), 10, 0.8, 22,
+                    t("Deitado, sobe o quadril e aperta o glúteo em cima.", "Lying down, lift your hips and squeeze your glutes at the top.", "Tumbado, sube la cadera y aprieta el glúteo arriba."),
+                ),
+                Stage(
+                    12, t("Ponte com halter 8 kg", "Dumbbell glute bridge 8 kg", "Puente con mancuerna 8 kg"), 10, 0.6, 20,
+                    t("Halter apoiado no quadril, segurando com as duas mãos.", "Dumbbell resting on your hips, held with both hands.", "Mancuerna apoyada en la cadera, sujeta con las dos manos."),
+                ),
+            ),
+        ),
+        Exercise(
+            "lateral_raise", Category.STRENGTH, Kind.REPS, Anim.LATERAL_RAISE, true, false,
+            listOf(
+                Stage(
+                    1, t("Elevação lateral 2×8 kg", "Lateral raise 2×8 kg", "Elevación lateral 2×8 kg"), 6, 0.4, 15,
+                    t("Sobe até a linha do ombro, cotovelo levemente dobrado.", "Raise to shoulder height, elbows slightly bent.", "Sube hasta la línea del hombro, codo ligeramente flexionado."),
+                ),
+            ),
+        ),
+        Exercise(
+            "triceps", Category.STRENGTH, Kind.REPS, Anim.TRICEPS, true, false,
+            listOf(
+                Stage(
+                    1, t("Tríceps francês 8 kg", "Overhead triceps extension 8 kg", "Press francés 8 kg"), 8, 0.5, 18,
+                    t("Um halter com as duas mãos atrás da cabeça.", "One dumbbell in both hands behind your head.", "Una mancuerna con las dos manos detrás de la cabeza."),
+                ),
+            ),
+        ),
+        Exercise(
+            "swing", Category.CARDIO, Kind.REPS, Anim.SWING, true, false,
+            listOf(
+                Stage(
+                    1, t("Swing com halter 8 kg", "Dumbbell swing 8 kg", "Swing con mancuerna 8 kg"), 10, 0.8, 25,
+                    t("Força vem do quadril, não do braço.", "Power comes from the hips, not the arms.", "La fuerza viene de la cadera, no del brazo."),
+                ),
+            ),
+        ),
+        Exercise(
+            "crunch", Category.CORE, Kind.REPS, Anim.CRUNCH, false, false,
+            listOf(
+                Stage(
+                    1, t("Abdominal curto", "Crunch", "Abdominal corto"), 8, 0.8, 25,
+                    t(
+                        "Lombar no chão, sobe só os ombros. Braços cruzados no peito, pro sensor contar.",
+                        "Lower back on the floor, lift only your shoulders. Arms crossed on your chest so the sensor can count.",
+                        "Zona lumbar en el suelo, sube solo los hombros. Brazos cruzados en el pecho para que el sensor cuente.",
+                    ),
+                ),
+                Stage(
+                    14, t("Abdominal com halter 8 kg", "Weighted crunch 8 kg", "Abdominal con mancuerna 8 kg"), 8, 0.6, 20,
+                    t("Halter no peito, mesmo movimento.", "Dumbbell on your chest, same movement.", "Mancuerna en el pecho, mismo movimiento."),
+                ),
+            ),
+        ),
+        Exercise(
+            "climber", Category.CARDIO, Kind.TIME, Anim.CLIMBER, false, false,
+            listOf(
+                Stage(
+                    1, t("Escalador", "Mountain climbers", "Escaladores"), 15, 2.5, 60,
+                    t("Prancha alta, joelhos alternando rápido no peito.", "High plank, drive your knees to your chest fast, alternating.", "Plancha alta, rodillas al pecho rápido, alternando."),
+                ),
+            ),
+        ),
+        Exercise(
+            "barbell_squat", Category.BARBELL, Kind.REPS, Anim.BARBELL_SQUAT, false, false,
+            listOf(
+                Stage(
+                    1, t("Agachamento com barra", "Barbell squat", "Sentadilla con barra"), 6, 0.5, 15,
+                    t(
+                        "Barra apoiada no trapézio, pés na largura do ombro. Desce até a coxa paralela.",
+                        "Bar resting on your traps, feet shoulder-width apart. Lower until thighs are parallel.",
+                        "Barra apoyada en el trapecio, pies al ancho de hombros. Baja hasta el muslo paralelo.",
+                    ),
+                ),
+                Stage(
+                    16, t("Agachamento com barra pausado", "Paused barbell squat", "Sentadilla con barra con pausa"), 6, 0.4, 12,
+                    t("Mesmo movimento, segura 1 s embaixo antes de subir.", "Same movement, hold 1 s at the bottom before standing up.", "Mismo movimiento, aguanta 1 s abajo antes de subir."),
+                ),
+            ),
+            barbell = true,
+        ),
+        Exercise(
+            "barbell_deadlift", Category.BARBELL, Kind.REPS, Anim.ROMANIAN_DEADLIFT, false, false,
+            listOf(
+                Stage(
+                    1, t("Terra romeno com barra", "Barbell Romanian deadlift", "Peso muerto rumano con barra"), 6, 0.5, 15,
+                    t("Barra rente às coxas, quadril pra trás, costas retas.", "Bar close to your thighs, hips back, back flat.", "Barra pegada a los muslos, cadera atrás, espalda recta."),
+                ),
+                Stage(
+                    12, t("Levantamento terra", "Deadlift", "Peso muerto"), 5, 0.4, 12,
+                    t(
+                        "Barra sai do chão, empurra o chão com os pés, sobe com a coluna neutra.",
+                        "Bar starts on the floor, push the floor away with your feet, stand up with a neutral spine.",
+                        "La barra sale del suelo, empuja el suelo con los pies, sube con la columna neutra.",
+                    ),
+                ),
+            ),
+            barbell = true,
+        ),
+        Exercise(
+            "barbell_row", Category.BARBELL, Kind.REPS, Anim.ROW, false, false,
+            listOf(
+                Stage(
+                    1, t("Remada curvada com barra", "Barbell bent-over row", "Remo inclinado con barra"), 6, 0.5, 15,
+                    t(
+                        "Tronco inclinado, puxa a barra até o umbigo e desce controlado.",
+                        "Torso leaning forward, pull the bar to your belly button and lower under control.",
+                        "Tronco inclinado, lleva la barra al ombligo y baja controlado.",
+                    ),
+                ),
+            ),
+            barbell = true,
+        ),
+        Exercise(
+            "barbell_press", Category.BARBELL, Kind.REPS, Anim.PRESS, false, false,
+            listOf(
+                Stage(
+                    1, t("Desenvolvimento com barra", "Barbell overhead press", "Press militar con barra"), 5, 0.4, 12,
+                    t("Em pé, barra na altura do queixo até em cima. Abdome travado.", "Standing, bar from chin height all the way up. Core braced.", "De pie, barra desde la altura del mentón hasta arriba. Abdomen firme."),
+                ),
+            ),
+            barbell = true,
+        ),
+        Exercise(
+            "barbell_curl", Category.BARBELL, Kind.REPS, Anim.CURL, false, false,
+            listOf(
+                Stage(
+                    1, t("Rosca direta com barra", "Barbell curl", "Curl con barra"), 6, 0.5, 15,
+                    t("Cotovelos colados no corpo, sem balançar o tronco.", "Elbows tucked to your body, no swinging.", "Codos pegados al cuerpo, sin balancear el tronco."),
+                ),
+            ),
+            barbell = true,
+        ),
+        Exercise(
+            "barbell_floor_press", Category.BARBELL, Kind.REPS, Anim.FLOOR_PRESS, false, false,
+            listOf(
+                Stage(
+                    1, t("Supino no chão com barra", "Barbell floor press", "Press de suelo con barra"), 6, 0.5, 15,
+                    t(
+                        "Deitado, cotovelos encostam no chão e a barra sobe reta sobre o peito.",
+                        "Lying down, elbows touch the floor and the bar goes straight up over your chest.",
+                        "Tumbado, los codos tocan el suelo y la barra sube recta sobre el pecho.",
+                    ),
+                ),
+            ),
+            barbell = true,
+        ),
+        Exercise(
+            "run_in_place", Category.RUNNING, Kind.TIME, Anim.RUN, false, false,
+            listOf(
+                Stage(
+                    1, t("Corrida parada", "Running in place", "Correr en el sitio"), 30, 5.0, 240,
+                    t("Corre no lugar, braços acompanhando.", "Run in place, arms swinging along.", "Corre en el sitio, los brazos acompañan."),
+                ),
+                Stage(
+                    15, t("Corrida parada joelho alto", "High knees in place", "Skipping en el sitio"), 30, 4.0, 180,
+                    t("Joelho na altura do quadril a cada passada.", "Knee to hip height on every step.", "Rodilla a la altura de la cadera en cada zancada."),
+                ),
+            ),
+        ),
+        Exercise(
+            "jumps", Category.RUNNING, Kind.REPS, Anim.JUMP, false, false,
+            listOf(
+                Stage(
+                    1, t("Pulos no lugar", "Jumps in place", "Saltos en el sitio"), 15, 1.5, 60,
+                    t("Pés juntos, pulo curto, aterrissa na ponta do pé.", "Feet together, short jump, land on the balls of your feet.", "Pies juntos, salto corto, aterriza en la punta del pie."),
+                ),
+                Stage(
+                    18, t("Pulos altos", "High jumps", "Saltos altos"), 12, 1.0, 40,
+                    t("Pulo explosivo, braços sobem junto.", "Explosive jump, arms swing up with you.", "Salto explosivo, los brazos suben contigo."),
+                ),
+            ),
+            unit = t("pulos", "jumps", "saltos"),
+        ),
+        Exercise(
+            "timed_jumps", Category.RUNNING, Kind.TIME, Anim.JUMP, false, false,
+            listOf(
+                Stage(
+                    1, t("Pulos por tempo", "Timed jumps", "Saltos por tiempo"), 20, 3.0, 90,
+                    t("Pulos curtos sem parar até o tempo acabar.", "Short jumps nonstop until time runs out.", "Saltos cortos sin parar hasta que se acabe el tiempo."),
+                ),
+            ),
+        ),
+        Exercise(
+            "aim", Category.FOCUS, Kind.TIME, Anim.AIM, false, false,
+            listOf(
+                Stage(
+                    1, t("Mira firme", "Steady aim", "Puntería firme"), 15, 1.5, 60,
+                    t(
+                        "Braço do relógio esticado à frente, na altura do ombro, como se mirasse. Só conta o tempo com o ponto dentro do círculo.",
+                        "Watch arm straight out in front at shoulder height, as if aiming. Time only counts while the dot is inside the circle.",
+                        "Brazo del reloj estirado al frente, a la altura del hombro, como si apuntaras. Solo cuenta el tiempo con el punto dentro del círculo.",
+                    ),
+                ),
+                Stage(
+                    15, t("Mira firme com halter 8 kg", "Steady aim with 8 kg dumbbell", "Puntería firme con mancuerna 8 kg"), 15, 1.0, 45,
+                    t("Mesma mira, segurando um halter. O círculo continua apertando.", "Same aim, holding a dumbbell. The circle keeps shrinking.", "Misma puntería, sujetando una mancuerna. El círculo sigue cerrándose."),
+                ),
+            ),
+            focus = Focus.Aim,
+        ),
+        Exercise(
+            "balance", Category.FOCUS, Kind.TIME, Anim.BALANCE, false, false,
+            listOf(
+                Stage(
+                    1, t("Equilíbrio num pé", "One-leg balance", "Equilibrio en un pie"), 20, 2.0, 90,
+                    t(
+                        "Num pé só, braço do relógio colado no corpo. Troca a perna a cada série. Balançou, o tempo para.",
+                        "On one foot, watch arm against your body. Switch legs every set. If you wobble, the clock stops.",
+                        "En un solo pie, brazo del reloj pegado al cuerpo. Cambia de pierna en cada serie. Si te tambaleas, el tiempo se detiene.",
+                    ),
+                ),
+                Stage(
+                    12, t("Equilíbrio de olhos fechados", "Eyes-closed balance", "Equilibrio con ojos cerrados"), 15, 1.5, 60,
+                    t(
+                        "Mesmo apoio, de olhos fechados. Bipe e vibração avisam quando sai do eixo.",
+                        "Same stance, eyes closed. A beep and vibration warn you when you drift off balance.",
+                        "Mismo apoyo, con los ojos cerrados. Pitido y vibración avisan cuando pierdes el eje.",
+                    ),
+                ),
+            ),
+            focus = Focus.Balance,
+        ),
+        Exercise(
+            "reflex", Category.FOCUS, Kind.REPS, Anim.REFLEX, false, false,
+            listOf(
+                Stage(
+                    1, t("Reflexo", "Reflex", "Reflejo"), 8, 0.5, 20,
+                    t(
+                        "Toca a tela assim que o alvo amarelo aparecer. Tocar antes é queimar a largada.",
+                        "Tap the screen as soon as the yellow target shows up. Tapping early is a false start.",
+                        "Toca la pantalla en cuanto aparezca el objetivo amarillo. Tocar antes es salida en falso.",
+                    ),
+                ),
+                Stage(
+                    8, t("Reflexo com isca", "Reflex with decoys", "Reflejo con señuelo"), 10, 0.5, 25,
+                    t(
+                        "Alvo vermelho é isca: não toca. A janela pra reagir encurta a cada nível.",
+                        "A red target is a decoy: don't tap. The reaction window gets shorter every level.",
+                        "El objetivo rojo es un señuelo: no lo toques. La ventana para reaccionar se acorta en cada nivel.",
+                    ),
+                ),
+            ),
+            unit = t("alvos", "targets", "objetivos"),
+            focus = Focus.Reflex,
+        ),
+        Exercise(
+            "box_breathing", Category.FOCUS, Kind.REPS, Anim.BREATHE, false, false,
+            listOf(
+                Stage(
+                    1, t("Respiração caixa 4 s", "Box breathing 4 s", "Respiración cuadrada 4 s"), 4, 0.3, 8,
+                    t(
+                        "Inspira, segura, solta e segura, 4 s cada. Segue o anel e a vibração.",
+                        "Breathe in, hold, breathe out, hold, 4 s each. Follow the ring and the vibration.",
+                        "Inhala, sostén, exhala y sostén, 4 s cada una. Sigue el anillo y la vibración.",
+                    ),
+                ),
+                Stage(
+                    10, t("Respiração caixa 5 s", "Box breathing 5 s", "Respiración cuadrada 5 s"), 5, 0.3, 10,
+                    t("Mesmo ciclo, 5 s por fase.", "Same cycle, 5 s per phase.", "Mismo ciclo, 5 s por fase."),
+                ),
+                Stage(
+                    20, t("Respiração caixa 6 s", "Box breathing 6 s", "Respiración cuadrada 6 s"), 5, 0.25, 10,
+                    t("Mesmo ciclo, 6 s por fase.", "Same cycle, 6 s per phase.", "Mismo ciclo, 6 s por fase."),
+                ),
+            ),
+            unit = t("ciclos", "cycles", "ciclos"),
+            focus = Focus.Breathing,
+        ),
+        Exercise(
+            "breath_hold", Category.FOCUS, Kind.TIME, Anim.BREATHE, false, false,
+            listOf(
+                Stage(
+                    1, t("Fôlego", "Breath hold", "Apnea"), 20, 2.0, 90,
+                    t(
+                        "Sentado. Três respirações guiadas, prende o ar e toca quando soltar. Nunca na água; tonteou, solta.",
+                        "Seated. Three guided breaths, hold your breath and tap when you let go. Never in water; if you feel dizzy, breathe.",
+                        "Sentado. Tres respiraciones guiadas, aguanta el aire y toca cuando lo sueltes. Nunca en el agua; si te mareas, respira.",
+                    ),
+                ),
+            ),
+            focus = Focus.BreathHold,
+        ),
+    )
+
+    fun ofCategory(c: Category) = all.filter { it.category == c }
+
+    /**
+     * Exercises left out are counted by hand (target + Done button): push-up (hand still on the floor), bridge (the watch on the arm does not follow the hips) and overhead triceps extension (0 to 3 in the real sets).
+     */
+    val detections: Map<String, Detection> = mapOf(
+        "squat" to Detection.Vertical(0.35f),
+        // lunge: switching feet gives bumps of +1.4 to +3.3 m/s2; a real lunge goes over +3 every ~2.5 s
+        "lunge" to Detection.Vertical(0.3f, relative = 0.55f, interval = 1.5f),
+        "romanian_deadlift" to Detection.Vertical(0.3f),
+        "row" to Detection.Vertical(0.35f),
+        "press" to Detection.Vertical(0.35f),
+        "curl" to Detection.Angle(55f, 25f),
+        "lateral_raise" to Detection.Angle(45f, 20f),
+        "swing" to Detection.Angle(50f, 20f),
+        "crunch" to Detection.Angle(30f, 12f),
+        "barbell_squat" to Detection.Vertical(0.35f),
+        "barbell_deadlift" to Detection.Vertical(0.3f),
+        "barbell_row" to Detection.Vertical(0.35f),
+        "barbell_press" to Detection.Vertical(0.35f),
+        "barbell_curl" to Detection.Angle(55f, 25f),
+        "barbell_floor_press" to Detection.Vertical(0.3f),
+        "jumps" to Detection.Jump(0.22f),
+    )
+
+    val defaults = setOf("squat", "pushup", "row", "plank", "jumping_jack")
+
+    fun byId(id: String) = all.first { it.id == id }
+}

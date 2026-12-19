@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Gera os efeitos sonoros do vicefit (synthwave anos 80 / Vice City).
+"""Generates the vicefit sound effects (80s synthwave / Vice City mood).
 
-Tudo sintetizado aqui, sem amostra de terceiros. Saida: app/src/main/res/raw/*.wav
-Uso: python3 tools/gerar_sons.py
+Everything is synthesized here, no third-party samples. Output: app/src/main/res/raw/*.wav
+Usage: python3 tools/generate_sounds.py
 """
 import wave
 from pathlib import Path
@@ -18,7 +18,7 @@ def t(dur):
 
 
 def nota(n):
-    """Numero MIDI -> Hz."""
+    """MIDI note number -> Hz."""
     return 440.0 * 2 ** ((n - 69) / 12)
 
 
@@ -58,7 +58,7 @@ def env(n, a=0.005, d=0.1, s=0.7, r=0.2):
 
 
 def lowpass(sig, cutoff):
-    """Passa-baixa de um polo (simples, suficiente pra amaciar serra)."""
+    """One-pole low-pass (simple, enough to soften a saw wave)."""
     if np.isscalar(cutoff):
         cutoff = np.full(len(sig), cutoff)
     out = np.zeros_like(sig)
@@ -144,13 +144,13 @@ def countdown():
 
 
 def mission_passed():
-    """Jingle de vitoria: kick + snare gated, pad de serra, arpejo e lead."""
+    """Victory jingle: kick + gated snare, saw pad, arpeggio and lead."""
     bpm = 112
     beat = 60 / bpm
     dur = beat * 8 + 1.6
     buf = np.zeros(int(dur * SR))
 
-    # acordes: Fm - Db - Eb - C (bem anos 80)
+    # chords: Fm - Db - Eb - C (very 80s)
     acordes = [[53, 56, 60, 65], [49, 53, 56, 61], [51, 55, 58, 63], [48, 52, 55, 60]]
     for i, ac in enumerate(acordes):
         d = beat * 2 if i < 3 else beat * 2 + 1.6
@@ -163,18 +163,18 @@ def mission_passed():
         baixo = lowpass(baixo, 600) * env(len(baixo), 0.005, 0.2, 0.6, 0.3)
         mix_at(buf, baixo * 0.45, i * beat * 2)
 
-    # arpejo em colcheias
+    # eighth-note arpeggio
     arp = [77, 80, 84, 80, 73, 77, 80, 77, 75, 79, 82, 79, 72, 76, 79, 84]
     for k, n in enumerate(arp):
         s = square(nota(n), beat / 2, 0.3) * env(int(beat / 2 * SR), 0.002, 0.08, 0.3, 0.08)
         mix_at(buf, lowpass(s, 4500) * 0.22, k * beat / 2)
 
-    # lead final segurado
+    # final held lead
     lead = saw(nota(84), 1.9, 0.004) + 0.5 * saw(nota(91), 1.9, 0.004)
     lead = lowpass(lead, 3500) * env(len(lead), 0.01, 0.3, 0.75, 1.2)
     mix_at(buf, lead * 0.35, beat * 6)
 
-    # bateria
+    # drums
     for b in range(8):
         mix_at(buf, kick() * 0.9, b * beat)
         if b % 2 == 1:
@@ -197,7 +197,7 @@ def level_up():
 
 
 def wasted():
-    """Impacto grave + queda tonal (sequencia perdida)."""
+    """Low impact + falling pitch (streak lost)."""
     dur = 2.2
     buf = np.zeros(int(dur * SR))
     x = t(dur)

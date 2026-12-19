@@ -3,23 +3,24 @@ package app.vicefit
 import android.content.Context
 import android.media.AudioAttributes
 import android.media.SoundPool
+import android.os.Build
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
 
-enum class Som(val res: Int) {
+enum class Sound(val res: Int) {
     TICK(R.raw.tick),
     SELECT(R.raw.select),
     WHOOSH(R.raw.whoosh),
     BEEP(R.raw.beep),
     GO(R.raw.go),
-    MISSAO(R.raw.mission_passed),
-    NIVEL(R.raw.level_up),
+    MISSION(R.raw.mission_passed),
+    LEVEL_UP(R.raw.level_up),
     WASTED(R.raw.wasted),
-    FIM_DESCANSO(R.raw.rest_end),
+    REST_END(R.raw.rest_end),
 }
 
-/** Sons curtos via SoundPool + vibracao. */
+/** Short sounds through SoundPool + vibration. */
 class Sfx(ctx: Context) {
     private val pool = SoundPool.Builder()
         .setMaxStreams(4)
@@ -31,25 +32,30 @@ class Sfx(ctx: Context) {
         )
         .build()
 
-    private val ids = Som.entries.associateWith { pool.load(ctx, it.res, 1) }
+    private val ids = Sound.entries.associateWith { pool.load(ctx, it.res, 1) }
 
-    private val vibrator: Vibrator =
+    // VibratorManager only exists from API 31; Wear OS 3 (API 30) still uses the old service
+    private val vibrator: Vibrator = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
         (ctx.getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as VibratorManager).defaultVibrator
+    } else {
+        @Suppress("DEPRECATION")
+        ctx.getSystemService(Context.VIBRATOR_SERVICE) as Vibrator
+    }
 
-    fun tocar(som: Som, volume: Float = 1f) {
-        val id = ids[som] ?: return
+    fun play(sound: Sound, volume: Float = 1f) {
+        val id = ids[sound] ?: return
         pool.play(id, volume, volume, 1, 0, 1f)
     }
 
-    fun vibrarCurto() {
+    fun vibrateShort() {
         vibrator.vibrate(VibrationEffect.createPredefined(VibrationEffect.EFFECT_CLICK))
     }
 
-    fun vibrarForte() {
+    fun vibrateStrong() {
         vibrator.vibrate(VibrationEffect.createWaveform(longArrayOf(0, 120, 80, 120, 80, 260), -1))
     }
 
-    fun soltar() {
+    fun release() {
         pool.release()
     }
 }

@@ -1,0 +1,27 @@
+# Design notes
+
+Choices that were tested on a real watch (Galaxy Watch 7, Wear OS 5, 480×480) and should only be reopened with new evidence.
+
+## Counting
+
+- **Manual count for push-up, bridge and overhead triceps extension** (target + Done). On push-ups and bridges the watch on the wrist does not follow the movement (the hand stays on the floor, the hips move). On the triceps extension the real signal gave 0 to 3 reps per set, so it stays manual by choice, not as a forgotten bug.
+- **Removed: stride-counted running in place and imaginary jump rope.** Neither gave a reliable count. Goal ids that no longer exist are dropped when the app opens, otherwise the daily mission could never close.
+- **The gold counts are ground truth.** The sets in `app/src/test/resources/gold/` were checked against the actual reps done; what the watch counted live is the expected value.
+- **8 s countdown before every sensor set.** The first seconds are for getting into position (ticks), the last 3 are "hold still" (beeps); the sensor starts 2.6 s before GO and that window calibrates the resting pose.
+- **Jumps count the flight, not the impact.** Take-off and landing are two similar peaks and the impact detector counted two per jump; free fall is one clean event per jump.
+- **One rep at a time.** A still arm disarms the trigger and, after a few reps, the minimum interval follows 40% of the median of the last intervals (never below the exercise base). This is what fixed the row being counted twice with a pause at the top.
+
+## App
+
+- **The name uses the system text input** (RemoteInput intent: keyboard, voice or handwriting). A custom text field on Wear OS was buggy: the typed text only showed in the keyboard suggestion strip.
+- **Focus training joined the goals once** (`focus_in_goals` flag). Unchecking a focus exercise later is respected.
+- **Focus rest is fixed at 30 s**: it tires the mind, not the muscle.
+- **Language is applied by recreating the activity.** `I18n.current` is a plain value read while composing; changing it saves the choice and calls `recreate()`, which keeps the navigation back stack. The app does not depend on AppCompat's per-app locales, so it works from API 30; on Android 13+ the system per-app language (declared in `res/xml/locales_config.xml`) is what Auto follows.
+- **UI texts live in the code, not in `strings.xml`.** Each text is `tr(pt, en, es)` next to where it is used and the catalog keeps its three languages per stage. Missing a language does not compile, the JVM tests can check every text, and the exercise data stays in one place.
+- **Profile and progress take `SharedPreferences`** instead of a `Context`, so the rules run in JVM tests with an in-memory implementation (`FakePrefs`).
+
+## Ideas not built yet
+
+From the GTA-style mission brainstorm: wanted stars during the rest (the longer you rest, the more stars), a mission timer with AMRAP/EMOM modes, medals per mission, SMS from a fictional contact with the day's mission, a radio station as a metronome, and do-not-disturb while training.
+
+Open points: the crown/bezel on the adjust screens was not tested on the real watch, and the gold set for steady aim only catches a regression by a small margin (tightening the tolerance from 7° to 4° drops the matching samples to 98%, just under the 99% gate).

@@ -1,80 +1,131 @@
 # vicefit
 
-App de treino pro Galaxy Watch 7 (Wear OS 5, standalone) copiando a UI do celular do GTA VI: home com papel de parede, card de Lembretes e ícones redondos; app Fitness com os cards grafite (Força rosa, Cardio menta, Core lilás), anel com ícone e "Janela de treino"; Status e MISSÃO CUMPRIDA no estilo do menu de pausa. Prints de referência em `referencias/` (fora do git).
+A Wear OS workout app styled after the in-game phone of GTA VI: a home screen with a wallpaper, a reminders card and round app icons; a Fitness app with graphite cards and level rings; a Status screen and MISSION PASSED in the style of the pause menu; WASTED when you break your streak. Vice City vibes, synthwave sounds, neon stick figure.
 
-## Instalar no relógio
+The watch counts your reps with its own motion sensors, levels you up one step per day of completed mission and speaks Portuguese, English and Spanish.
+
+<p align="center">
+  <img src="docs/media/tour.gif" width="240" alt="Home, Fitness and an exercise">
+  <img src="docs/media/sensor-squat.gif" width="240" alt="Squat counted by the sensor">
+  <img src="docs/media/focus-aim.gif" width="240" alt="Steady aim focus training">
+</p>
+<p align="center">
+  <img src="docs/media/languages.gif" width="240" alt="Language setting">
+  <img src="docs/media/status.gif" width="240" alt="Status menu">
+  <img src="docs/media/mission-passed.gif" width="240" alt="Mission passed">
+</p>
+
+The GIFs are recorded on the Wear OS emulator by `tools/demo.py`; the reps and the shaking crosshair come from a synthetic movement fed to the emulator accelerometer, not from an edited video.
+
+## What it does
+
+- **Daily mission**: pick the exercises you want as goals (★). Finishing every goal on a new day is +1 level (at most one per day). Training on consecutive days builds a streak; skipping a day shows WASTED and resets the streak, but **the level stays**.
+- **Gets harder slowly**: sets go 2 → 5 with the level, rest drops from 75 s to 30 s, reps and seconds grow up to a cap, and some exercises switch variation (incline push-up → knee push-up at level 9 → full push-up at 18; bodyweight squat → goblet 8 kg at 10 → 2×8 kg at 22).
+- **29 exercises in 6 tracks**: Strength, Cardio, Core, 20 kg barbell, Running in place and Focus. Equipment: two 8 kg dumbbells, a 20 kg barbell and your body.
+- **Reps counted by the sensor** for 16 exercises, by hand (target + Done) for push-up, bridge and overhead triceps extension, by time for planks, jumping jacks and the like.
+- **Focus training**: steady aim, one-leg balance, reflex with decoys, box breathing and breath hold.
+- **Settings and profile**: name (system text input: keyboard, voice or handwriting), language, weight, height, age and sex, live BMI with the WHO class, estimated body fat (Deurenberg 1991) and a progress screen with the weight chart and a local history of every change.
+
+## How the counting works
+
+`RepCounter` gets the accelerometer plus the fused gravity vector at ~50 Hz and has no Android dependency, so it runs the same on the watch and in JVM tests.
+
+- **Vertical** (squat, row, press, deadlift...): the linear acceleration projected on gravity, band-passed. Each rep is a downward phase followed by a positive lobe above an adaptive threshold.
+- **Angle** (curl, lateral raise, swing, crunch): the gravity angle relative to the recent lowest point. Rising `high` degrees and coming back `high - low` is one rep, so a slowly drifting rest position doesn't block counting.
+- **Jump**: counts the free-fall flight (vertical acceleration near −g for at least 0.22 s), not the take-off and landing peaks, which used to count double.
+
+One rep at a time: every count needs the whole cycle, a still arm disarms the trigger, and after a few reps the lock between reps follows your pace, so a row with a pause at the top is not counted twice. The 8 s countdown before each set lets you get into position; the last 2.6 s calibrate the resting pose.
+
+Every set is saved as CSV (`Android/data/app.vicefit/files/sensors/`) with the raw sensors, the signal and the live count, which is how the thresholds were tuned with real movement.
+
+## Focus training
+
+- **Steady aim** and **balance**: the reference is the pose at the end of the countdown. Time only counts while the deviation (gravity angle) and the tremor stay inside the limits; the crosshair tightens every level. Both also save CSV (signal = deviation in degrees).
+- **Reflex**: a target appears at a random time and the reaction is measured from the frame it was drawn to the finger touching the screen. Tapping early is a false start; from level 8 red decoys show up. Keeps the best average.
+- **Box breathing**: 4 phases guided by a ring and vibration, 4 s each (5 s at level 10, 6 s at 20).
+- **Breath hold**: three guided breaths, then hold and tap when you let go; when you reach the goal the app tells you to breathe. Keeps the record.
+
+## Languages
+
+Portuguese (Brazil), English and Spanish. Settings → Language cycles through **Auto**, Português, English and Español; Auto follows the system language (and the per-app language from the system settings on Android 13+), with English for any other language. Every UI text goes through `tr(pt, en, es)` / `t(pt, en, es)` in the code, so a missing translation is a compile error, and `I18nTest` checks that none of them is empty or an untranslated copy. Numbers use the decimal separator of the language and dates follow its order.
+
+## Install on the watch
 
 ```bash
-# no relógio: Configurações > Opções do desenvolvedor > Depuração ADB + Depuração sem fio
-adb pair    <IP>:<PORTA_PAREAMENTO>   # código que o relógio mostra
-adb connect <IP>:<PORTA_CONEXAO>
-adb install -r dist/vicefit.apk
+# on the watch: Settings > Developer options > ADB debugging + Wireless debugging
+adb pair    <IP>:<PAIRING_PORT>   # code shown on the watch
+adb connect <IP>:<CONNECT_PORT>
+adb install -r vicefit.apk
 ```
 
-As portas mudam a cada vez que a depuração sem fio liga. Pra achar as anunciadas na rede: `avahi-browse -rtp _adb-tls-connect._tcp` (conexão) e `_adb-tls-pairing._tcp` (pareamento). O Wi-Fi do relógio dorme com a tela apagada: deixe a tela acesa enquanto usa o adb. Instalar com `-r` mantém nível, objetivos, perfil e histórico.
+The APK comes from the [releases](../../releases) or from the build below. Ports change every time wireless debugging is turned on; to find the advertised ones: `avahi-browse -rtp _adb-tls-connect._tcp` (connect) and `_adb-tls-pairing._tcp` (pairing). The watch Wi-Fi sleeps with the screen off, so keep it on while using adb. Installing with `-r` keeps level, goals, profile and history.
 
 ## Build
 
-Requisitos: Android SDK (compileSdk 36) com `local.properties` apontando `sdk.dir`, e um JDK 17 instalado. O daemon do Gradle procura o JDK sozinho (`gradle/gradle-daemon-jvm.properties`); se não achar, `./gradlew --stop` e exporte `JAVA_HOME` pro JDK 17. `dist/` fica fora do git: o APK sai do build.
+Requirements: Android SDK (compileSdk 36, via `ANDROID_HOME` or `local.properties` with `sdk.dir`) and an installed JDK 17. The Gradle daemon finds the JDK by itself (`gradle/gradle-daemon-jvm.properties`); if it doesn't, `./gradlew --stop` and export `JAVA_HOME` pointing to a JDK 17.
 
 ```bash
-./gradlew :app:assembleRelease && cp app/build/outputs/apk/release/app-release.apk dist/vicefit.apk
-python3 tools/gerar_sons.py     # regera os sons (sintetizados, nada de terceiros)
-ANDROID_SERIAL=emulator-5554 tools/prints.sh /tmp/prints   # instala e tira print das telas
+./gradlew assembleRelease            # app/build/outputs/apk/release/app-release.apk
+./gradlew testDebugUnitTest          # every test below, on the JVM
+./gradlew lintDebug                  # Android lint (errors fail)
+python3 tools/generate_sounds.py     # regenerates the sounds (synthesized, no third-party samples)
 ```
 
-Emulador: AVD `Wear_OS_Large_Round` **com `-gpu host`**. Com `swiftshader_indirect` o emulador 36.5 dá segfault quando a tela de treino abre (bug do emulador, não do app).
+Without a release keystore the APK is signed with the local debug key (see [CI/CD](#cicd) for real signing).
 
-Abrir direto numa tela (teste): `adb shell am start -n app.vicefit/.MainActivity --es tela treino` (`home`, `fitness`, `objetivos`, `status`, `ajustes`, `evolucao`, `cumprida`, `wasted`; rotas com argumento, tipo `ex/remada` ou `ajustar/peso`, só abrem certo navegando pelo app).
-
-## Regras de progressão
-
-- Você escolhe o exercício (Fitness > categoria > exercício) e faz as séries; feito fica com ✓ no dia.
-- Missão do dia = todos os objetivos (★) feitos. Cumpriu num dia novo: +1 nível (máximo 1 por dia).
-- Treinou ontem: sequência +1. Pulou dia: tela WASTED, sequência zera, **nível fica**.
-- Séries: 2 (nív. 1-4), 3 (5-14), 4 (15-29), 5 (30+). Descanso: 75 s caindo 2 s por nível, piso 30 s.
-- Reps/tempo sobem por nível até um teto; alguns exercícios trocam de variação (flexão inclinada → joelhos no 9 → completa no 18; agachamento livre → goblet 8 kg no 10 → 2×8 kg no 22).
-
-## Contagem pelo sensor
-
-Exercícios de reps contam sozinhos pelo acelerômetro + gravidade do relógio (`ContadorReps.kt`): sobe-e-desce do pulso (agachamento, remada, afundo...) ou giro do antebraço (rosca, lateral, abdominal). A contagem de 8 s calibra a posição nos 3 últimos. Flexão, ponte e tríceps francês contam na mão (meta + Feito): o relógio não enxerga o movimento. Prancha, polichinelo e escalador seguem por tempo. Pulos contam pelo voo (queda livre no ar). Uma rep por vez: cada contagem exige o ciclo inteiro, braço parado desarma o gatilho e a trava entre reps acompanha o ritmo da pessoa (remada com pausa não conta dobrado). Cada série grava o sinal bruto em CSV pra ajustar limiares:
+Open the app directly on a screen (tests, screenshots, demos), optionally forcing a language:
 
 ```bash
-adb pull /sdcard/Android/data/app.vicefit/files/sensores ./sensores-reais/
-./gradlew :app:testReleaseUnitTest   # testes sintéticos + gold + repasse das séries reais
-# puxar pra sensores-reais/sensores (fora do git); o resultado sai em app/build/replay-real.csv
+adb shell am start -n app.vicefit/.MainActivity --es screen exercise/row --es lang es
+# screens: home, fitness, category/STRENGTH, exercise/<id>, goals, status, settings, adjust/weight, history, mission, wasted
 ```
 
-Testes (`app/src/test`, rodam na JVM, sem relógio): `ContadorRepsTest` (sinais sintéticos), `GoldTest` (séries reais), `FocoTest` (estabilidade, respiração, reflexo), `PerfilTest` (IMC, gordura, histórico) e `ReplayRealTest` (só gera o CSV de comparação).
+Emulator: AVD `Wear_OS_Large_Round` **with `-gpu host`**. With `swiftshader_indirect` the 36.5 emulator crashes when the workout screen opens (an emulator bug, not the app's).
 
-### Gold (regressão com séries reais)
+## Tests
 
-`app/src/test/resources/gold/` guarda 57 séries reais de reps (mais 5 de foco) (CSV em gzip) gravadas no relógio com a versão aprovada, cobrindo os 16 exercícios contados pelo sensor. O nome termina em `-rN`, que é quanto o relógio contou ao vivo. `GoldTest` repassa cada uma pelo contador atual e exige o mesmo N. Mudou limiar em `ContadorReps.kt` ou `Catalogo.deteccoes` e o gold quebrou: é regressão, ou (se a mudança for de propósito) grave séries novas e troque o gold. Todo exercício com sensor precisa ter pelo menos uma série gold.
+All of them run on the JVM, without a watch or emulator (`./gradlew testDebugUnitTest`):
 
-## Treino de foco
+| Test | What it covers |
+| --- | --- |
+| `RepCounterTest` | Synthetic 50 Hz signals: squats at three speeds, curls, partial curls that must not count, rows with pauses, jumps, a still arm |
+| `GoldTest` | 57 real rep sets and 5 real focus sets recorded on the watch with the approved version must give exactly the count the watch gave live |
+| `FocusTest` | Stability (still aim inside, dropping arm and strong shake outside, balance sway), box breathing phases, reflex decoys, tolerances per level |
+| `I18nTest` | Auto language resolution, manual choice, menu cycle, every catalog and `tr()` text filled and translated, number formats |
+| `ProgressTest` | Mission closes only with every goal, one level per day, a skipped day resets the streak but keeps the level, records, name, saved language |
+| `ProfileTest` | BMI and WHO classes in the three languages, Deurenberg body fat, history round trip, saved profile and history |
+| `ScreensTest` | Robolectric + Compose: home, Fitness, category, exercise, status, mission passed, WASTED, settings (language row), adjust and history render in Portuguese, English and Spanish |
+| `RealReplayTest` | Not a gate: runs the sets pulled into `real-sensors/` (out of git) through the current counter and writes `app/build/real-replay.csv` |
 
-- **Mira firme** e **Equilíbrio**: a referência é a pose do fim da contagem de 8 s. Só conta o tempo com o desvio (ângulo da gravidade) e o tremor dentro do limite; a mira aperta a cada nível. Gravam CSV como as séries de reps (sinal = desvio em graus, `-rN` = segundos dentro).
-- **Reflexo**: alvo em hora aleatória, mede do quadro desenhado até o dedo encostar. Tocar antes queima a largada; a partir do nível 8 aparece isca vermelha. Guarda o recorde de média.
-- **Respiração caixa**: 4 fases guiadas por anel e vibração, 4 s (5 s no nível 10, 6 s no 20).
-- **Fôlego**: 3 respirações guiadas, prende e toca ao soltar; bateu a meta, o app manda soltar. Guarda o recorde.
+### Gold data
 
-Os 5 entram nos objetivos (★) uma vez, na primeira abertura depois da atualização; dá pra desmarcar em Objetivos. O gold também cobre mira e equilíbrio: o CSV leva o nível (`-nN`), porque a tolerância depende dele, e o `GoldTest` exige o mesmo estado amostra a amostra.
+`app/src/test/resources/gold/` holds the real sets as gzipped CSV, named `date-time-<exercise>-s<set>-r<count>.csv.gz` (focus sets also carry `-n<level>`, because the tolerance depends on it). `-rN` is what the watch counted live. If a change to `RepCounter` or to `Catalog.detections` breaks `GoldTest`, it is a regression; if the change is on purpose, record new sets on the watch and replace the gold. Every sensor-counted exercise must have at least one gold set (`GoldTest` checks it). These files are binary fixtures, collapsed in GitHub diffs by `.gitattributes`.
 
-## Ajustes (perfil)
+## CI/CD
 
-App de engrenagem na home (ou toque no nome no Fitness/Status):
-- **Nome** pela entrada de texto do sistema (teclado, voz ou escrita à mão), padrão "Seu nome".
-- **Peso, altura e idade**: tela própria com botões e coroa/bisel; o IMC muda ao vivo e só grava no Salvar.
-- **Sexo**: toque alterna.
-- **IMC** com a faixa da OMS e, com idade e sexo, gordura estimada pela fórmula de Deurenberg (1991).
-- **Evolução**: gráfico do peso e histórico de toda mudança (inclusive nome), do mais novo pro mais velho. Fica só no relógio, em `files/perfil-historico.txt` (uma linha `quando;campo;valor` por mudança).
+GitHub Actions, in `.github/workflows/`:
 
-## Arquivos
+- **`tests.yml`**, on every pull request and push to the main branch: `tests` (all the unit and screen tests), `lint` (Android lint, errors fail) and, when both pass, `apk` (release APK as a build artifact, to try a PR on the watch). Mark `tests` and `lint` as required checks in the branch protection.
+- **`release.yml`**, on a `v*` tag (or by hand for an existing tag): checks that the tag matches `versionName`, runs tests and lint again, builds and signs the APK and publishes it with its SHA-256 on a GitHub release.
 
-- `Exercicios.kt` - 29 exercícios em 6 categorias (Força, Cardio, Core, Barra 20 kg, Corrida parada, Foco) e a curva de dificuldade
-- `Perfil.kt` / `AjustesTelas.kt` - perfil, IMC, histórico e as telas de ajustes e evolução
-- `Foco.kt` / `FocoTelas.kt` - treino de foco: mira firme, equilíbrio, reflexo, respiração caixa e fôlego
-- `Progresso.kt` - nível, sequência, objetivos (SharedPreferences)
-- `Boneco.kt` - boneco neon animado por pose-chave, um por exercício
-- `Telas.kt` / `Tema.kt` - telas e visual
-- `Sfx.kt` + `res/raw/*.wav` - sons e vibração
+Release signing uses four repository secrets: `VICEFIT_KEYSTORE_BASE64` (`base64 -w0 vicefit.jks`), `VICEFIT_KEYSTORE_PASSWORD`, `VICEFIT_KEY_ALIAS` and `VICEFIT_KEY_PASSWORD`. Without them the release is signed with a throwaway debug key and says so: it installs, but it cannot update an install signed with another key. Actions are pinned by commit SHA and the Gradle wrapper is validated on every run.
+
+Releasing: bump `versionCode` and `versionName` in `app/build.gradle.kts`, merge, then `git tag v1.1.0 && git push origin v1.1.0`.
+
+## Demo tools
+
+- `tools/demo.py [scenario ...]`: records the README GIFs on a running emulator (scenarios: `tour`, `sensor-squat`, `focus-aim`, `languages`, `status`, `mission-passed`, `wasted`). It finds buttons by their text through uiautomator, feeds synthetic movement to the accelerometer through the emulator console and records through the console too (the device's `screenrecord` drops the end of animations).
+- `tools/screenshots.sh <dir> [lang]`: installs the APK and takes a screenshot of every screen.
+
+## Project layout
+
+- `Exercises.kt`: catalog (29 exercises, stages per level, tips in three languages), progression and the sensor detection per exercise
+- `RepCounter.kt` / `RepSensor.kt`: rep counter (pure Kotlin) and the sensor wiring + CSV recording
+- `Focus.kt` / `FocusScreens.kt`: focus rules, `Stability`, and the aim, balance, reflex, breathing and breath hold screens
+- `Progress.kt`: level, streak, goals, records, name and language choice (SharedPreferences)
+- `Profile.kt` / `SettingsScreens.kt`: profile, BMI, history and the settings, adjust and progress screens
+- `Language.kt`: languages, `tr()`, automatic resolution
+- `Screens.kt` / `Theme.kt` / `Figure.kt`: screens, the GTA-style visual kit and the animated neon figure
+- `Sfx.kt` + `res/raw/*.wav`: sounds and vibration
+
+More on the design choices in [docs/design-notes.md](docs/design-notes.md).

@@ -18,13 +18,27 @@ android {
         applicationId = "app.vicefit"
         minSdk = 30
         targetSdk = 34
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 2
+        versionName = "1.1.0"
+    }
+
+    // Release signing comes from the environment (CI secrets). Without it the APK is signed with the
+    // local debug key: fine for sideloading, but each machine has its own, so updates need the same machine.
+    val keystore = System.getenv("VICEFIT_KEYSTORE")?.let(::file)?.takeIf { it.exists() }
+    signingConfigs {
+        if (keystore != null) {
+            create("release") {
+                storeFile = keystore
+                storePassword = System.getenv("VICEFIT_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("VICEFIT_KEY_ALIAS")
+                keyPassword = System.getenv("VICEFIT_KEY_PASSWORD")
+            }
+        }
     }
 
     buildTypes {
         release {
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
             isMinifyEnabled = false
         }
     }
@@ -35,6 +49,11 @@ android {
     }
 
     buildFeatures { compose = true }
+
+    // screen tests run on the JVM with Robolectric: they need the app resources (fonts, sounds)
+    testOptions {
+        unitTests.isIncludeAndroidResources = true
+    }
 }
 
 dependencies {
@@ -49,4 +68,8 @@ dependencies {
     implementation("androidx.wear.compose:compose-material:1.5.0")
     implementation("androidx.wear.compose:compose-navigation:1.5.0")
     testImplementation("junit:junit:4.13.2")
+    testImplementation("org.robolectric:robolectric:4.14.1")
+    testImplementation("androidx.test:core:1.6.1")
+    testImplementation("androidx.compose.ui:ui-test-junit4")
+    debugImplementation("androidx.compose.ui:ui-test-manifest")
 }

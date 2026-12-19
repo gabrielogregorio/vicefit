@@ -1,0 +1,7 @@
+# Binary files: no text diff. The gold sets are test fixtures (real sensor recordings), collapsed in GitHub diffs.
+app/src/test/resources/gold/*.csv.gz binary linguist-generated=true
+*.wav binary
+*.ttf binary
+*.png binary
+*.gif binary
+*.jar binary
