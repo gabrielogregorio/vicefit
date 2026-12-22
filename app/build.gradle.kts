@@ -15,10 +15,11 @@ android {
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "app.vicefit"
+        // -PappId / -PappVersionCode build the same code under another id (used once to export the data of the 1.0 install)
+        applicationId = providers.gradleProperty("appId").orNull ?: "app.vicefit"
         minSdk = 30
         targetSdk = 34
-        versionCode = 2
+        versionCode = providers.gradleProperty("appVersionCode").orNull?.toInt() ?: 2
         versionName = "1.1.0"
     }
 
@@ -53,7 +54,23 @@ android {
     // screen tests run on the JVM with Robolectric: they need the app resources (fonts, sounds)
     testOptions {
         unitTests.isIncludeAndroidResources = true
+        // Robolectric normally downloads the Android runtime jar by itself when the first test starts; on the CI runners that
+        // download fails now and then and takes every screen test with it. Gradle resolves the jar instead (retries, build cache)
+        // and Robolectric runs offline from that folder.
+        unitTests.all { test ->
+            test.dependsOn(copyRobolectricRuntime)
+            test.systemProperty("robolectric.offline", "true")
+            test.systemProperty("robolectric.dependency.dir", robolectricRuntimeDir.get().asFile.path)
+        }
     }
+}
+
+/** Android runtime jars Robolectric needs for the screen tests (see the versions in the dependencies below). */
+val robolectricRuntime: Configuration by configurations.creating { isTransitive = false }
+val robolectricRuntimeDir = layout.buildDirectory.dir("robolectric-runtime")
+val copyRobolectricRuntime by tasks.registering(Copy::class) {
+    from(robolectricRuntime)
+    into(robolectricRuntimeDir)
 }
 
 dependencies {
@@ -69,6 +86,10 @@ dependencies {
     implementation("androidx.wear.compose:compose-navigation:1.5.0")
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.robolectric:robolectric:4.14.1")
+    // must match the Robolectric version above: Android 14 is the sdk in robolectric.properties (the tests run on it)
+    // and Android 15 is the newest one this Robolectric knows, which it uses to read the app's resources
+    robolectricRuntime("org.robolectric:android-all-instrumented:14-robolectric-10818077-i7")
+    robolectricRuntime("org.robolectric:android-all-instrumented:15-robolectric-12650502-i7")
     testImplementation("androidx.test:core:1.6.1")
     testImplementation("androidx.compose.ui:ui-test-junit4")
     debugImplementation("androidx.compose.ui:ui-test-manifest")

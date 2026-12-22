@@ -112,6 +112,22 @@ class ScreensTest {
     }
 
     @Test
+    fun injuryMarksExercisesAsDone() {
+        show(Language.PT) { InjuryScreen(progress, it) }
+        seen("Toca no que está machucado")
+        rule.onNodeWithText("Braço esquerdo").performClick()
+        assertEquals(setOf(Limb.LEFT_ARM), progress.injured)
+        seen("exercícios contam como feitos")
+    }
+
+    @Test
+    fun exerciseShowsTheInjuryNote() {
+        progress.toggleInjury(Limb.LEFT_ARM)
+        show(Language.EN) { ExerciseScreen(progress, it, "curl", {}, {}) }
+        seen("do the right side only")
+    }
+
+    @Test
     fun historyEmpty() {
         show(Language.PT) { HistoryScreen(profile) }
         seen("Salva o peso pra começar o gráfico")

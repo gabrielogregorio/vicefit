@@ -72,7 +72,11 @@ object Gta {
     val BarbellColor = Color(0xFFFFC46B)
     val Running = Color(0xFF6FC3FF)
     val Focus = Color(0xFFF5E05A)
+    val Light = Color(0xFFC5E86B)
+    val Mixed = Color(0xFFFF9A76)
+    val Flexibility = Color(0xFFE89BE0)
     val Fail = Color(0xFFE5484D)
+    val Grip = Color(0xFFFF8A5B)
     val MenuLine = Color(0x55FFFFFF)
 
     val Manrope = FontFamily(
@@ -93,6 +97,10 @@ object Gta {
         Category.BARBELL -> BarbellColor
         Category.RUNNING -> Running
         Category.FOCUS -> Focus
+        Category.LIGHT -> Light
+        Category.MIXED -> Mixed
+        Category.FLEXIBILITY -> Flexibility
+        Category.GRIP -> Grip
     }
 }
 

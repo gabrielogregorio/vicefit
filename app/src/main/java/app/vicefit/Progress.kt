@@ -20,6 +20,7 @@ data class MissionResult(
  * Persisted state. Rules:
  * - You pick the exercise and do it. Each one done is marked for the day.
  * - Daily mission = all goals (star) done. Completed on a new day: +1 level.
+ * - A goal that loads a limb marked as injured counts as done while the mark lasts.
  * - Completed yesterday: streak +1. Skipped a day: streak resets (WASTED tells you), level stays.
  */
 class Progress(private val sp: SharedPreferences) {
@@ -41,6 +42,22 @@ class Progress(private val sp: SharedPreferences) {
         private set
     var doneToday by mutableStateOf(loadDone())
         private set
+
+    /** Limbs marked as injured: exercises that load them count as done until the mark is cleared (see [Injury]). */
+    var injured by mutableStateOf(
+        sp.getStringSet("injured", emptySet())!!.mapNotNull { n -> Limb.entries.firstOrNull { it.name == n } }.toSet(),
+    )
+        private set
+
+    fun toggleInjury(limb: Limb) {
+        injured = if (limb in injured) injured - limb else injured + limb
+        sp.edit().putStringSet("injured", injured.map { it.name }.toSet()).apply()
+    }
+
+    fun relief(id: String): Relief? = Injury.relief(id, injured)
+
+    /** Done today for real, or covered by an injury. */
+    fun isDone(id: String) = id in doneToday || relief(id) != null
 
     /** Name chosen by the player; null shows the default in the current language. */
     var customName by mutableStateOf(sp.getString("name", null))
@@ -90,9 +107,12 @@ class Progress(private val sp: SharedPreferences) {
 
     fun missionDoneToday(today: LocalDate = LocalDate.now()) = lastDay == today
 
-    fun goalsDone() = goals.count { it in doneToday }
+    /** Tracks shown in Fitness: only the ones with at least one goal. A track with every goal unchecked is hidden until one is checked again in Goals. */
+    fun activeCategories(): List<Category> = Category.entries.filter { c -> Catalog.ofCategory(c).any { it.id in goals } }
 
-    fun doneInCategory(c: Category) = Catalog.ofCategory(c).count { it.id in doneToday }
+    fun goalsDone() = goals.count { isDone(it) }
+
+    fun doneInCategory(c: Category) = Catalog.ofCategory(c).count { isDone(it.id) }
 
     /** True if the streak was just lost (opens the WASTED screen). */
     fun checkStreak(today: LocalDate = LocalDate.now()): Boolean {
@@ -121,7 +141,8 @@ class Progress(private val sp: SharedPreferences) {
         refreshDay()
         doneToday = doneToday + id
         totalExercises += 1
-        val closed = !missionDoneToday(today) && goals.all { it in doneToday }
+        // goals covered by an injury do not block the mission, but closing it always takes one exercise really done
+        val closed = !missionDoneToday(today) && goals.all { isDone(it) }
         if (!closed) {
             save()
 

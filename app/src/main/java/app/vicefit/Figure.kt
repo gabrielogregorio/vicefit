@@ -85,6 +85,11 @@ enum class Anim(val a: Pose, val b: Pose, val ms: Int) {
         Pose(50f, 17f, 50f, 28f, 50f, 55f, 46f, 72f, 45f, 90f, 54f, 72f, 55f, 90f, 36f, 31f, 23f, 30f, 64f, 31f, 77f, 30f),
         1400,
     ),
+    SIDE_BEND(
+        Pose(50f, 17f, 50f, 28f, 50f, 55f, 46f, 72f, 45f, 90f, 54f, 72f, 55f, 90f, 43f, 42f, 42f, 56f, 57f, 42f, 58f, 56f),
+        Pose(66f, 22f, 60f, 31f, 50f, 55f, 46f, 72f, 45f, 90f, 54f, 72f, 55f, 90f, 52f, 44f, 48f, 57f, 66f, 46f, 65f, 61f),
+        1600,
+    ),
     TRICEPS(
         Pose(50f, 17f, 50f, 28f, 50f, 55f, 52f, 72f, 50f, 90f, 52f, 72f, 50f, 90f, 54f, 12f, 42f, 24f, 54f, 12f, 42f, 24f),
         Pose(50f, 17f, 50f, 28f, 50f, 55f, 52f, 72f, 50f, 90f, 52f, 72f, 50f, 90f, 54f, 12f, 55f, 0f, 54f, 12f, 55f, 0f),
@@ -145,6 +150,114 @@ enum class Anim(val a: Pose, val b: Pose, val ms: Int) {
         Pose(50f, 15.5f, 50f, 26.5f, 50f, 55f, 52f, 72f, 50f, 90f, 52f, 72f, 50f, 90f, 54f, 40f, 58f, 52f, 54f, 40f, 58f, 52f),
         4000,
     ),
+    KICKBACK(
+        Pose(22f, 58f, 30f, 62f, 60f, 62f, 60f, 88f, 80f, 88f, 60f, 88f, 80f, 88f, 30f, 75f, 30f, 88f, 30f, 75f, 30f, 88f),
+        Pose(22f, 58f, 30f, 62f, 60f, 62f, 76f, 60f, 92f, 52f, 60f, 88f, 80f, 88f, 30f, 75f, 30f, 88f, 30f, 75f, 30f, 88f),
+        1500,
+    ),
+    SIDE_LEG_RAISE(
+        Pose(14f, 78f, 24f, 81f, 52f, 84f, 69f, 84f, 87f, 85f, 69f, 87f, 87f, 88f, 38f, 78f, 48f, 82f, 24f, 88f, 13f, 88f),
+        Pose(14f, 78f, 24f, 81f, 52f, 84f, 67f, 71f, 82f, 59f, 69f, 87f, 87f, 88f, 38f, 78f, 48f, 82f, 24f, 88f, 13f, 88f),
+        1500,
+    ),
+    KNEE_RAISE(
+        Pose(50f, 17f, 50f, 28f, 50f, 55f, 52f, 72f, 50f, 90f, 52f, 72f, 50f, 90f, 51f, 42f, 53f, 56f, 51f, 42f, 53f, 56f),
+        Pose(50f, 17f, 50f, 28f, 50f, 55f, 64f, 57f, 62f, 74f, 52f, 72f, 50f, 90f, 54f, 41f, 60f, 50f, 48f, 42f, 46f, 55f),
+        1300,
+    ),
+    WALL_SIT(
+        Pose(40f, 36f, 40f, 47f, 40f, 68f, 60f, 68f, 60f, 90f, 60f, 68f, 60f, 90f, 47f, 58f, 56f, 64f, 47f, 58f, 56f, 64f),
+        Pose(40f, 36.5f, 40f, 47.5f, 40f, 68.5f, 60f, 68.5f, 60f, 90f, 60f, 68.5f, 60f, 90f, 47f, 58.5f, 56f, 64.5f, 47f, 58.5f, 56f, 64.5f),
+        1800,
+    ),
+    CALF_RAISE(
+        Pose(50f, 17f, 50f, 28f, 50f, 55f, 52f, 72f, 50f, 90f, 52f, 72f, 50f, 90f, 51f, 42f, 53f, 56f, 51f, 42f, 53f, 56f),
+        Pose(50f, 12f, 50f, 23f, 50f, 50f, 52f, 68f, 51f, 86f, 52f, 68f, 51f, 86f, 51f, 37f, 53f, 51f, 51f, 37f, 53f, 51f),
+        1100,
+    ),
+    FORWARD_FOLD(
+        Pose(40f, 52f, 40f, 62f, 40f, 86f, 60f, 86f, 82f, 86f, 60f, 86f, 82f, 86f, 50f, 70f, 58f, 78f, 50f, 70f, 58f, 78f),
+        Pose(62f, 68f, 54f, 71f, 40f, 86f, 60f, 86f, 82f, 86f, 60f, 86f, 82f, 86f, 66f, 78f, 78f, 82f, 66f, 78f, 78f, 82f),
+        3000,
+    ),
+    CHILD_POSE(
+        Pose(26f, 82f, 34f, 79f, 62f, 74f, 58f, 88f, 80f, 88f, 58f, 88f, 80f, 88f, 22f, 86f, 10f, 88f, 22f, 86f, 10f, 88f),
+        Pose(26f, 83f, 34f, 80f, 62f, 75f, 58f, 88f, 80f, 88f, 58f, 88f, 80f, 88f, 22f, 86.5f, 10f, 88f, 22f, 86.5f, 10f, 88f),
+        3500,
+    ),
+    COBRA(
+        Pose(16f, 80f, 25f, 83f, 55f, 86f, 72f, 87f, 90f, 88f, 72f, 87f, 90f, 88f, 26f, 88f, 36f, 88f, 26f, 88f, 36f, 88f),
+        Pose(24f, 58f, 29f, 68f, 55f, 86f, 72f, 87f, 90f, 88f, 72f, 87f, 90f, 88f, 33f, 78f, 36f, 88f, 33f, 78f, 36f, 88f),
+        3000,
+    ),
+    LUNGE_STRETCH(
+        Pose(50f, 31f, 50f, 42f, 48f, 67f, 66f, 72f, 68f, 90f, 38f, 86f, 26f, 90f, 53f, 28f, 54f, 14f, 53f, 28f, 54f, 14f),
+        Pose(51f, 33f, 51f, 44f, 50f, 69f, 67f, 72f, 68f, 90f, 39f, 87f, 26f, 90f, 54f, 30f, 56f, 16f, 54f, 30f, 56f, 16f),
+        2800,
+    ),
+}
+
+/** Figure of an exercise: the hand with the working fingers for the grippers, the body for everything else. */
+@Composable
+fun ExerciseFigure(
+    ex: Exercise,
+    modifier: Modifier = Modifier,
+    color: Color = Gta.Strength,
+    running: Boolean = true,
+    fingers: Set<Int> = FINGERS.indices.toSet(),
+    left: Boolean = false,
+) {
+    if (ex.id in Catalog.alternatingHands) {
+        HandFigure(fingers, left, ex.kind == Kind.TIME, modifier, color, running)
+
+        return
+    }
+    Figure(ex.anim, ex.dumbbell, modifier, running, color, ex.barbell)
+}
+
+/**
+ * Hand seen from the back, in a 100x100 box: the [fingers] to press (0 = index … 3 = pinky) are lit and close on the gripper, the others stay dim and open. [hold] keeps them closed (squeeze and hold). [left] mirrors it: the thumb always points to the body.
+ */
+@Composable
+fun HandFigure(fingers: Set<Int>, left: Boolean, hold: Boolean, modifier: Modifier = Modifier, color: Color = Gta.Grip, running: Boolean = true) {
+    val transition = rememberInfiniteTransition(label = "hand")
+    val t by transition.animateFloat(
+        initialValue = 0f,
+        targetValue = if (running) 1f else 0f,
+        animationSpec = infiniteRepeatable(tween(650, easing = FastOutSlowInEasing), RepeatMode.Reverse),
+        label = "t",
+    )
+
+    Canvas(modifier) {
+        val side = size.minDimension
+        val ox = (size.width - side) / 2
+        val oy = (size.height - side) / 2
+        fun P(x: Float, y: Float) = Offset(ox + (if (left) 100f - x else x) / 100f * side, oy + y / 100f * side)
+        val thick = side * 0.105f
+        val dim = Gta.Gray.copy(alpha = 0.45f)
+
+        // palm and wrist
+        drawLine(dim, P(51f, 62f), P(51f, 84f), side * 0.42f, StrokeCap.Round)
+        drawLine(dim, P(51f, 86f), P(51f, 97f), side * 0.26f, StrokeCap.Butt)
+        // thumb: the base the gripper rests on
+        drawLine(dim, P(31f, 76f), P(15f, 58f), thick, StrokeCap.Round)
+
+        val bases = listOf(34f, 45.5f, 57f, 68.5f)
+        val lengths = listOf(31f, 37f, 33f, 25f)
+        bases.forEachIndexed { i, x ->
+            val on = i in fingers
+            // a working finger closes to 55% of its length; on a hold it stays closed and only breathes a little
+            val closed = if (!on) 0f else if (hold) 0.85f + 0.15f * t else t
+            val tip = 50f - lengths[i] * (1f - 0.45f * closed)
+            if (on) {
+                drawLine(color.copy(alpha = 0.18f), P(x, 50f), P(x, tip), thick * 1.9f, StrokeCap.Round)
+            }
+            drawLine(if (on) color else dim, P(x, 50f), P(x, tip), thick, StrokeCap.Round)
+            if (on) {
+                drawCircle(Color.White.copy(alpha = 0.85f), thick * 0.28f, P(x, tip))
+            }
+        }
+    }
 }
 
 /** Neon figure looping between poses A and B. */

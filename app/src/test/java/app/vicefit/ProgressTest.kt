@@ -34,6 +34,19 @@ class ProgressTest {
     }
 
     @Test
+    fun tracksWithoutGoalsAreHidden() {
+        val p = Progress(FakePrefs())
+        // defaults: squat, push-up, row (Strength), plank (Core), jumping jack (Cardio) and the focus ones
+        assertEquals(listOf(Category.STRENGTH, Category.CARDIO, Category.CORE, Category.FOCUS), p.activeCategories())
+        p.toggleGoal("grip_hold")
+        assertTrue(Category.GRIP in p.activeCategories())
+        p.toggleGoal("grip_hold")
+        p.toggleGoal("plank")
+        assertFalse(Category.GRIP in p.activeCategories())
+        assertFalse(Category.CORE in p.activeCategories())
+    }
+
+    @Test
     fun missionClosesOnlyWithEveryGoal() {
         val p = Progress(FakePrefs())
         val ids = p.goals.toList()

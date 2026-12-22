@@ -28,6 +28,7 @@ object Routes {
     const val SETTINGS = "settings"
     const val ADJUST = "adjust/{field}"
     const val HISTORY = "history"
+    const val INJURIES = "injuries"
     const val MISSION = "mission"
 
     fun category(c: Category) = "category/${c.name}"
@@ -46,6 +47,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         sfx = Sfx(this)
+        prepareData(this, export = intent.getBooleanExtra("export", false))
         val progress = Progress(getSharedPreferences(Progress.PREFS, Context.MODE_PRIVATE))
         val profile = Profile(getSharedPreferences(Profile.PREFS, Context.MODE_PRIVATE), File(filesDir, Profile.HISTORY_FILE))
         // a test or demo can force the language without touching the saved choice: --es lang en
@@ -122,6 +124,7 @@ class MainActivity : ComponentActivity() {
                         AdjustScreen(profile, field, sfx) { nav.popBackStack() }
                     }
                     composable(Routes.HISTORY) { HistoryScreen(profile) }
+                    composable(Routes.INJURIES) { InjuryScreen(progress, sfx) }
                     composable(Routes.MISSION) {
                         MissionPassedScreen(result, sfx) {
                             nav.popBackStack(Routes.HOME, inclusive = false)
