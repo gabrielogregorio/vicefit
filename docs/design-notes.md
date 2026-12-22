@@ -23,6 +23,7 @@ Choices that were tested on a real watch (Galaxy Watch 7, Wear OS 5, 480×480) a
 - **Vibration is a one-shot at full amplitude**, not the system click effect, which was too weak to feel in the middle of a rep.
 - **Language is applied by recreating the activity.** `I18n.current` is a plain value read while composing; changing it saves the choice and calls `recreate()`, which keeps the navigation back stack. The app does not depend on AppCompat's per-app locales, so it works from API 30; on Android 13+ the system per-app language (declared in `res/xml/locales_config.xml`) is what Auto follows.
 - **UI texts live in the code, not in `strings.xml`.** Each text is `tr(pt, en, es)` next to where it is used and the catalog keeps its three languages per stage. Missing a language does not compile, the JVM tests can check every text, and the exercise data stays in one place.
+- **Gradle hands Robolectric its Android runtime jars.** Left alone, Robolectric downloads them itself when the first screen test starts, and on the CI runners that download failed now and then and took all 14 screen tests with it. The jars are a normal Gradle dependency copied to `app/build/robolectric-runtime`, and the tests run with `robolectric.offline=true`. Bumping Robolectric means bumping the two jar versions next to it in `app/build.gradle.kts`.
 - **Profile and progress take `SharedPreferences`** instead of a `Context`, so the rules run in JVM tests with an in-memory implementation (`FakePrefs`).
 
 ## Ideas not built yet
