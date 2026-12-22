@@ -5,6 +5,10 @@ A Wear OS workout app styled after the in-game phone of GTA VI: a home screen wi
 The watch counts your reps with its own motion sensors, levels you up one step per day of completed mission and speaks Portuguese, English and Spanish.
 
 <p align="center">
+  <img src="docs/media/cover.gif" width="720" alt="A figure taps the watch and presses a 20 kg barbell while the watch counts each rep, then twelve exercises are completed and MISSION PASSED shows up">
+</p>
+
+<p align="center">
   <img src="docs/media/tour.gif" width="240" alt="Home, Fitness and an exercise">
   <img src="docs/media/sensor-squat.gif" width="240" alt="Squat counted by the sensor">
   <img src="docs/media/focus-aim.gif" width="240" alt="Steady aim focus training">
@@ -15,7 +19,7 @@ The watch counts your reps with its own motion sensors, levels you up one step p
   <img src="docs/media/mission-passed.gif" width="240" alt="Mission passed">
 </p>
 
-The GIFs are recorded on the Wear OS emulator by `tools/demo.py`; the reps and the shaking crosshair come from a synthetic movement fed to the emulator accelerometer, not from an edited video.
+The cover is drawn by `tools/cover.py` around real watch screenshots. The six GIFs below it are recorded on the Wear OS emulator by `tools/demo.py`; the reps and the shaking crosshair come from a synthetic movement fed to the emulator accelerometer, not from an edited video.
 
 ## What it does
 
@@ -134,6 +138,7 @@ Releasing: bump `versionCode` and `versionName` in `app/build.gradle.kts`, merge
 ## Demo tools
 
 - `tools/demo.py [scenario ...]`: records the README GIFs on a running emulator (scenarios: `tour`, `sensor-squat`, `focus-aim`, `languages`, `status`, `mission-passed`, `wasted`). It finds buttons by their text through uiautomator, feeds synthetic movement to the accelerometer through the emulator console and records through the console too (the device's `screenrecord` drops the end of animations).
+- `tools/cover.py [--capture <ip:port>] [--out docs/media/cover.gif]`: draws the cover GIF at the top of this page. The figures come from the poses in `Figure.kt` and the names and colors from the catalog, so the cover follows the app; the watch screens in it (the rep count and MISSION PASSED) are real screenshots that `--capture` grabs from a watch over adb, into `demo-out/cover/`. Needs Pillow and ffmpeg.
 - `tools/screenshots.sh <dir> [lang]`: installs the APK and takes a screenshot of every screen.
 
 ## Project layout
