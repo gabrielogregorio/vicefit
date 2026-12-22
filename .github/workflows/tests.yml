@@ -35,6 +35,25 @@ jobs:
       - name: Unit and screen tests
         run: ./gradlew testDebugUnitTest --console=plain
 
+      # Puts the cause on the run page as annotations: the first lines of each failed test, or a note that the build
+      # stopped before any test ran.
+      - name: Failure summary
+        if: failure()
+        run: |
+          python3 - <<'PY'
+          import glob, re
+          files = glob.glob("app/build/test-results/testDebugUnitTest/*.xml")
+          if not files:
+              print("::error::No test results: the build failed before the tests ran (dependency download or compilation)")
+          shown = 0
+          for path in files:
+              for name, message in re.findall(r'<testcase name="([^"]+)"[^>]*>\s*<failure message="([^"]*)"', open(path, encoding="utf-8").read()):
+                  if shown < 8:
+                      print(f"::error title={name}::{message[:400].replace('&#10;', ' ')}")
+                  shown += 1
+          print(f"{shown} failed tests")
+          PY
+
       - name: Test report
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
