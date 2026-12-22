@@ -54,7 +54,7 @@ class I18nTest {
     fun catalogIsFullyTranslated() {
         val texts = Category.entries.flatMap { it.texts } +
             Catalog.all.flatMap { ex -> ex.stages.flatMap { listOf(it.name, it.tip) } + ex.unit } +
-            Sex.entries.map { it.labelText }
+            Sex.entries.map { it.labelText } + Limb.entries.map { it.labelText } + FINGERS
         val blanks = texts.filter { l -> l.all().any { it.isBlank() } }
         assertTrue("Text missing in some language: ${blanks.map { it.pt }}", blanks.isEmpty())
         // the tips are full sentences: an identical English text means it was not translated

@@ -20,10 +20,14 @@ The GIFs are recorded on the Wear OS emulator by `tools/demo.py`; the reps and t
 ## What it does
 
 - **Daily mission**: pick the exercises you want as goals (★). Finishing every goal on a new day is +1 level (at most one per day). Training on consecutive days builds a streak; skipping a day shows WASTED and resets the streak, but **the level stays**.
-- **Gets harder slowly**: sets go 2 → 5 with the level, rest drops from 75 s to 30 s, reps and seconds grow up to a cap, and some exercises switch variation (incline push-up → knee push-up at level 9 → full push-up at 18; bodyweight squat → goblet 8 kg at 10 → 2×8 kg at 22).
-- **29 exercises in 6 tracks**: Strength, Cardio, Core, 20 kg barbell, Running in place and Focus. Equipment: two 8 kg dumbbells, a 20 kg barbell and your body.
-- **Reps counted by the sensor** for 16 exercises, by hand (target + Done) for push-up, bridge and overhead triceps extension, by time for planks, jumping jacks and the like.
+- **Gets harder slowly**: 2 sets per exercise at every level, rest drops from 75 s to 30 s, reps and seconds grow up to a cap, and some exercises switch variation (incline push-up → knee push-up at level 9 → full push-up at 18; bodyweight squat → goblet 8 kg at 10 → 2×8 kg at 22).
+- **44 exercises in 10 tracks**: Strength, Cardio, Core, 20 kg barbell, Running in place, Focus, Light burn (low impact, no jumping), Mixed (floor leg raises and a 10-minute sun timer), Flexibility (held stretches) and Handgrip (finger gripper, all four fingers or one at a time, and an adjustable gripper held closed: one hand per set, the screen shows the hand and lights the finger to press, the hold grows up to 20 s and then the load goes up 5 kg). Equipment: two 8 kg dumbbells, a 20 kg barbell, the two grippers and your body.
+- **Only your tracks on screen**: Fitness lists a track only while at least one of its exercises is a goal. Uncheck every exercise of a track in Goals (say, the three Handgrip ones) and the track disappears; check one again and it comes back. Goals always lists every exercise.
+- **Reps counted by the sensor** for 16 exercises, by hand (target + Done) for push-up, bridge, overhead triceps extension, side bend and the grippers, by time for planks, jumping jacks and the like. The sun timer is a single 10-minute block; everything else is 2 sets.
+- **Feedback on the wrist**: every counted rep, set start and focus event is a 120 ms pulse at full motor power; the end of a set, a rest or the mission is three full-power pulses.
 - **Focus training**: steady aim, one-leg balance, reflex with decoys, box breathing and breath hold.
+- **Injury mode**: Settings → Injuries marks a hurt arm or leg (left or right). Every exercise that loads a marked limb counts as done for the daily mission until the mark is cleared, and the ones where each side works alone (dumbbell curl, row, press, lateral raise, side-lying leg raise, hip flexor stretch) tell you to train the healthy side only. They can still be opened and done.
+- **Data survives updates and moves**: a text backup of level, goals, records, profile and history can be exported and restored with adb (see [Backup](#backup)), and data saved by version 1.0 is converted on first start.
 - **Settings and profile**: name (system text input: keyboard, voice or handwriting), language, weight, height, age and sex, live BMI with the WHO class, estimated body fat (Deurenberg 1991) and a progress screen with the weight chart and a local history of every change.
 
 ## How the counting works
@@ -60,6 +64,18 @@ adb install -r vicefit.apk
 
 The APK comes from the [releases](../../releases) or from the build below. Ports change every time wireless debugging is turned on; to find the advertised ones: `avahi-browse -rtp _adb-tls-connect._tcp` (connect) and `_adb-tls-pairing._tcp` (pairing). The watch Wi-Fi sleeps with the screen off, so keep it on while using adb. Installing with `-r` keeps level, goals, profile and history.
 
+## Backup
+
+Everything the app saves fits in one text file, one value per line. To move the data to another install (or keep a copy):
+
+```bash
+adb shell am start -n app.vicefit/.MainActivity --ez export true                       # writes backup.txt
+adb pull /sdcard/Android/data/app.vicefit/files/backup.txt                             # copy it out
+adb push backup.txt /sdcard/Android/data/<other id>/files/restore.txt                  # drop it in the other install
+```
+
+The other install restores `restore.txt` the next time it opens (once per file). Updating with `adb install -r` keeps the data without any of this.
+
 ## Build
 
 Requirements: Android SDK (compileSdk 36, via `ANDROID_HOME` or `local.properties` with `sdk.dir`) and an installed JDK 17. The Gradle daemon finds the JDK by itself (`gradle/gradle-daemon-jvm.properties`); if it doesn't, `./gradlew --stop` and export `JAVA_HOME` pointing to a JDK 17.
@@ -92,9 +108,12 @@ All of them run on the JVM, without a watch or emulator (`./gradlew testDebugUni
 | `GoldTest` | 57 real rep sets and 5 real focus sets recorded on the watch with the approved version must give exactly the count the watch gave live |
 | `FocusTest` | Stability (still aim inside, dropping arm and strong shake outside, balance sway), box breathing phases, reflex decoys, tolerances per level |
 | `I18nTest` | Auto language resolution, manual choice, menu cycle, every catalog and `tr()` text filled and translated, number formats |
-| `ProgressTest` | Mission closes only with every goal, one level per day, a skipped day resets the streak but keeps the level, records, name, saved language |
+| `ProgressTest` | Mission closes only with every goal, one level per day, a skipped day resets the streak but keeps the level, records, name, saved language, tracks without goals hidden |
+| `CatalogTest` | Unique ids, targets grow and respect the cap, no exercise over 2 sets, the low-effort tracks use no sensor or equipment, gripper hold grows in time and then in load, hands alternate per set |
+| `InjuryTest` | Which exercises an injured limb covers, one-sided exercises keep the healthy side, covered goals count as done without blocking the mission, clearing the mark brings them back |
+| `BackupTest` | Export and restore round trip, conversion of the data saved by version 1.0 |
 | `ProfileTest` | BMI and WHO classes in the three languages, Deurenberg body fat, history round trip, saved profile and history |
-| `ScreensTest` | Robolectric + Compose: home, Fitness, category, exercise, status, mission passed, WASTED, settings (language row), adjust and history render in Portuguese, English and Spanish |
+| `ScreensTest` | Robolectric + Compose: home, Fitness, category, exercise, status, mission passed, WASTED, settings (language row), injuries, adjust and history render in Portuguese, English and Spanish |
 | `RealReplayTest` | Not a gate: runs the sets pulled into `real-sensors/` (out of git) through the current counter and writes `app/build/real-replay.csv` |
 
 ### Gold data
@@ -119,13 +138,15 @@ Releasing: bump `versionCode` and `versionName` in `app/build.gradle.kts`, merge
 
 ## Project layout
 
-- `Exercises.kt`: catalog (29 exercises, stages per level, tips in three languages), progression and the sensor detection per exercise
+- `Exercises.kt`: catalog (44 exercises, stages per level, tips in three languages), progression and the sensor detection per exercise
 - `RepCounter.kt` / `RepSensor.kt`: rep counter (pure Kotlin) and the sensor wiring + CSV recording
 - `Focus.kt` / `FocusScreens.kt`: focus rules, `Stability`, and the aim, balance, reflex, breathing and breath hold screens
 - `Progress.kt`: level, streak, goals, records, name and language choice (SharedPreferences)
-- `Profile.kt` / `SettingsScreens.kt`: profile, BMI, history and the settings, adjust and progress screens
+- `Profile.kt` / `SettingsScreens.kt`: profile, BMI, history and the settings, adjust, injuries and progress screens
+- `Injury.kt`: injury mode (which exercises load arms or legs, and which can be done one-sided)
+- `Backup.kt`: text backup, restore and the conversion of version 1.0 data
 - `Language.kt`: languages, `tr()`, automatic resolution
-- `Screens.kt` / `Theme.kt` / `Figure.kt`: screens, the GTA-style visual kit and the animated neon figure
+- `Screens.kt` / `Theme.kt` / `Figure.kt`: screens, the GTA-style visual kit, the animated neon figure and the hand figure of the grippers
 - `Sfx.kt` + `res/raw/*.wav`: sounds and vibration
 
 More on the design choices in [docs/design-notes.md](docs/design-notes.md).

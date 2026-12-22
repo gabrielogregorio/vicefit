@@ -15,10 +15,11 @@ android {
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "app.vicefit"
+        // -PappId / -PappVersionCode build the same code under another id (used once to export the data of the 1.0 install)
+        applicationId = providers.gradleProperty("appId").orNull ?: "app.vicefit"
         minSdk = 30
         targetSdk = 34
-        versionCode = 2
+        versionCode = providers.gradleProperty("appVersionCode").orNull?.toInt() ?: 2
         versionName = "1.1.0"
     }
 

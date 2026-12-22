@@ -128,6 +128,17 @@ fun SettingsScreen(progress: Progress, profile: Profile, sfx: Sfx, systemLocale:
                     profile.saveSex(if (profile.sex == Sex.MALE) Sex.FEMALE else Sex.MALE)
                 }
             }
+            item {
+                val value = when (progress.injured.size) {
+                    0 -> tr("Nenhuma", "None", "Ninguna")
+                    1 -> progress.injured.first().label
+                    else -> "${progress.injured.size}"
+                }
+                SettingRow(tr("Lesões", "Injuries", "Lesiones"), value, tr("Braço ou perna que não pode forçar", "Arm or leg that must rest", "Brazo o pierna que no puede forzar")) {
+                    sfx.play(Sound.TICK)
+                    open(Routes.INJURIES)
+                }
+            }
             item { BmiCard(profile) }
             item {
                 GtaButton(tr("Evolução", "Progress", "Evolución"), Modifier.padding(horizontal = 18.dp), height = 34.dp, highlight = SETTINGS_COLOR) {
@@ -140,6 +151,50 @@ fun SettingsScreen(progress: Progress, profile: Profile, sfx: Sfx, systemLocale:
 }
 
 private const val NAME_KEY = "name"
+
+/** Injury mode: tap a limb to mark or clear it. Exercises that load a marked limb count as done until it is cleared. */
+@Composable
+fun InjuryScreen(progress: Progress, sfx: Sfx) {
+    BlackBackground {
+        ScreenList(center = 1, spacing = 5) {
+            item { UiText(tr("Lesões", "Injuries", "Lesiones"), 16.sp, Gta.Fail, weight = FontWeight.Bold, align = TextAlign.Center) }
+            item {
+                val covered = Catalog.all.count { progress.relief(it.id) != null }
+                val text = if (progress.injured.isEmpty()) {
+                    tr("Toca no que está machucado", "Tap what is hurt", "Toca lo que está lastimado")
+                } else {
+                    tr("$covered exercícios contam como feitos", "$covered exercises count as done", "$covered ejercicios cuentan como hechos")
+                }
+                UiText(text, 12.sp, Gta.Gray, Modifier.fillMaxWidth().padding(horizontal = 16.dp), FontWeight.Medium, TextAlign.Center)
+            }
+            Limb.entries.forEach { limb ->
+                item {
+                    val hurt = limb in progress.injured
+                    GtaCard(selected = hurt, onClick = {
+                        sfx.play(Sound.SELECT)
+                        sfx.vibrateShort()
+                        progress.toggleInjury(limb)
+                    }) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            UiText(limb.label, 13.sp, Gta.White, Modifier.weight(1f), lines = 1)
+                            UiText(if (hurt) tr("Machucado", "Injured", "Lastimado") else "OK", 12.sp, if (hurt) Gta.Fail else Gta.Healthy, weight = FontWeight.Bold, lines = 1)
+                        }
+                    }
+                }
+            }
+            item {
+                UiText(
+                    tr(
+                        "O que força o membro marcado já conta na missão. Dá pra fazer mesmo assim. Desmarca quando sarar.",
+                        "Whatever loads a marked limb already counts for the mission. You can still do it. Clear it when it heals.",
+                        "Lo que fuerza el miembro marcado ya cuenta en la misión. Puedes hacerlo igual. Desmárcalo cuando sane.",
+                    ),
+                    11.sp, Gta.Gray.copy(alpha = 0.75f), Modifier.fillMaxWidth().padding(horizontal = 14.dp), FontWeight.Medium, TextAlign.Center, 5,
+                )
+            }
+        }
+    }
+}
 
 @Composable
 private fun SettingRow(name: String, value: String, hint: String? = null, onClick: () -> Unit) {

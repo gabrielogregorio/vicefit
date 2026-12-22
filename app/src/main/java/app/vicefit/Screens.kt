@@ -275,7 +275,7 @@ fun FitnessScreen(progress: Progress, sfx: Sfx, openCategory: (Category) -> Unit
                     }
                 }
             }
-            Category.entries.forEach { cat ->
+            progress.activeCategories().forEach { cat ->
                 item {
                     val color = Gta.color(cat)
                     val list = Catalog.ofCategory(cat)
@@ -315,6 +315,10 @@ private fun categoryIcon(c: Category) = when (c) {
     Category.BARBELL -> Icon.DUMBBELL
     Category.RUNNING -> Icon.PERSON
     Category.FOCUS -> Icon.CROSSHAIR
+    Category.LIGHT -> Icon.CLOCK
+    Category.MIXED -> Icon.STAR
+    Category.FLEXIBILITY -> Icon.HOURGLASS
+    Category.GRIP -> Icon.DUMBBELL
 }
 
 // ---------------------------------------------------------------- category list
@@ -328,12 +332,12 @@ fun CategoryScreen(progress: Progress, sfx: Sfx, cat: Category, openExercise: (S
             item {
                 Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     UiText(cat.title, 16.sp, color, weight = FontWeight.Bold, align = TextAlign.Center)
-                    UiText(tr("Nível $n · ${Progression.sets(n)} séries", "Level $n · ${Progression.sets(n)} sets", "Nivel $n · ${Progression.sets(n)} series"), 12.sp, Gta.Gray, weight = FontWeight.Medium, align = TextAlign.Center)
+                    UiText(tr("Nível $n · ${Progression.SETS} séries", "Level $n · ${Progression.SETS} sets", "Nivel $n · ${Progression.SETS} series"), 12.sp, Gta.Gray, weight = FontWeight.Medium, align = TextAlign.Center)
                 }
             }
             Catalog.ofCategory(cat).forEach { ex ->
                 item {
-                    ExerciseRow(ex, n, color, ex.id in progress.doneToday, ex.id in progress.goals) {
+                    ExerciseRow(ex, n, color, progress.isDone(ex.id), ex.id in progress.goals, injured = ex.id !in progress.doneToday && progress.relief(ex.id) != null) {
                         sfx.play(Sound.TICK)
                         openExercise(ex.id)
                     }
@@ -344,19 +348,24 @@ fun CategoryScreen(progress: Progress, sfx: Sfx, cat: Category, openExercise: (S
 }
 
 @Composable
-private fun ExerciseRow(ex: Exercise, level: Int, color: Color, done: Boolean, goal: Boolean, onClick: () -> Unit) {
+private fun ExerciseRow(ex: Exercise, level: Int, color: Color, done: Boolean, goal: Boolean, injured: Boolean, onClick: () -> Unit) {
     GtaCard(selected = goal && !done, onClick = onClick) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Figure(ex.anim, ex.dumbbell, Modifier.size(34.dp), running = false, color = color, barbell = ex.barbell)
+            ExerciseFigure(ex, Modifier.size(34.dp), color, running = false)
             Spacer(Modifier.width(6.dp))
             Column(Modifier.weight(1f)) {
                 UiText(ex.name(level), 13.sp, Gta.White, weight = FontWeight.SemiBold)
-                UiText("${Progression.sets(level)} × ${ex.targetText(level)}", 11.sp, Gta.Gray, weight = FontWeight.Medium, lines = 1)
+                if (injured) {
+                    UiText(injuryTag(), 11.sp, Gta.Fail, weight = FontWeight.Medium, lines = 1)
+                } else {
+                    UiText("${ex.sets} × ${ex.targetText(level)}", 11.sp, Gta.Gray, weight = FontWeight.Medium, lines = 1)
+                }
             }
             Box(Modifier.size(24.dp), contentAlignment = Alignment.Center) {
                 when {
                     done -> {
-                        Box(Modifier.size(22.dp).clip(CircleShape).background(color), contentAlignment = Alignment.Center) {
+                        // covered by an injury: the check is dimmed, done for real is solid
+                        Box(Modifier.size(22.dp).clip(CircleShape).background(if (injured) color.copy(alpha = 0.35f) else color), contentAlignment = Alignment.Center) {
                             GtaIcon(Icon.CHECK, Color(0xFF0B0B0D), diameter = 12.dp)
                         }
                     }
@@ -367,6 +376,9 @@ private fun ExerciseRow(ex: Exercise, level: Int, color: Color, done: Boolean, g
         }
     }
 }
+
+/** Short tag on the rows of exercises covered by an injury. */
+internal fun injuryTag() = tr("Lesão · já conta", "Injury · counted", "Lesión · ya cuenta")
 
 // ---------------------------------------------------------------- goals
 
@@ -421,9 +433,10 @@ fun ExerciseScreen(progress: Progress, sfx: Sfx, id: String, onMission: (Mission
     val ex = Catalog.byId(id)
     val color = Gta.color(ex.category)
     val level = progress.level
-    val sets = Progression.sets(level)
-    // focus tires the mind, not the muscle: short rest
-    val rest = if (ex.category == Category.FOCUS) 30 else Progression.rest(level)
+    val sets = ex.sets
+    // focus tires the mind, not the muscle, and the light tracks are low effort: short rest
+    // grip alternates hands, so each hand already rests during the other one's set
+    val rest = if (ex.category == Category.FOCUS || ex.category == Category.GRIP || ex.category.light) 30 else Progression.rest(level)
     var step by remember { mutableStateOf<Step>(Step.Ready) }
     val ctx = LocalContext.current
     DisposableEffect(Unit) {
@@ -449,14 +462,14 @@ fun ExerciseScreen(progress: Progress, sfx: Sfx, id: String, onMission: (Mission
     BlackBackground {
         when (val s = step) {
             Step.Ready -> ScreenList(center = 0, spacing = 5, side = 14) {
-                item { Figure(ex.anim, ex.dumbbell, Modifier.size(96.dp), color = color, barbell = ex.barbell) }
+                item { ExerciseFigure(ex, Modifier.size(96.dp), color) }
                 item { UiText(ex.name(level), 16.sp, color, weight = FontWeight.Bold, align = TextAlign.Center) }
                 item {
                     UiText(
                         tr(
-                            "$sets séries × ${ex.targetText(level)}\ndescanso $rest s",
-                            "$sets sets × ${ex.targetText(level)}\nrest $rest s",
-                            "$sets series × ${ex.targetText(level)}\ndescanso $rest s",
+                            if (sets == 1) "1 série × ${ex.targetText(level)}" else "$sets séries × ${ex.targetText(level)}\ndescanso $rest s",
+                            if (sets == 1) "1 set × ${ex.targetText(level)}" else "$sets sets × ${ex.targetText(level)}\nrest $rest s",
+                            if (sets == 1) "1 serie × ${ex.targetText(level)}" else "$sets series × ${ex.targetText(level)}\ndescanso $rest s",
                         ),
                         12.sp,
                         Gta.Gray,
@@ -472,6 +485,10 @@ fun ExerciseScreen(progress: Progress, sfx: Sfx, id: String, onMission: (Mission
                             UiText(tr("Feito hoje", "Done today", "Hecho hoy"), 12.sp, color, lines = 1)
                         }
                     }
+                }
+                val relief = progress.relief(ex.id)
+                if (relief != null) {
+                    item { GtaCard { UiText(Injury.note(relief), 12.sp, Gta.Fail, weight = FontWeight.Medium, lines = 4) } }
                 }
                 item {
                     GtaButton(tr("Começar", "Start", "Empezar"), Modifier.padding(horizontal = 10.dp), highlight = color) {
@@ -541,6 +558,9 @@ private fun ActiveSet(progress: Progress, ex: Exercise, level: Int, color: Color
     }
     var left by remember(n) { mutableIntStateOf(ex.target(level)) }
     var paused by remember(n) { mutableStateOf(false) }
+    // one finger at a time: the set walks from the index to the pinky, each Done moves to the next finger
+    val single = ex.id == Catalog.SINGLE_FINGER
+    var finger by remember(n) { mutableIntStateOf(0) }
     if (ex.kind == Kind.TIME) {
         LaunchedEffect(n, paused) {
             while (!paused && left > 0) {
@@ -565,11 +585,13 @@ private fun ActiveSet(progress: Progress, ex: Exercise, level: Int, color: Color
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.SpaceBetween,
     ) {
-        UiText(setLabel(n + 1, total), 12.sp, Gta.Gray, weight = FontWeight.Medium, lines = 1)
-        Figure(ex.anim, ex.dumbbell, Modifier.size(78.dp), color = color, barbell = ex.barbell)
-        UiText(ex.name(level), 13.sp, color, Modifier.padding(horizontal = 30.dp), align = TextAlign.Center)
+        val grip = ex.id in Catalog.alternatingHands
+        val leftHand = Catalog.leftHandOnSet(n, progress.relief(ex.id))
+        UiText(setLabel(n + 1, total) + (if (grip) " · " + handText(leftHand) else ""), 12.sp, Gta.Gray, weight = FontWeight.Medium, lines = 1)
+        ExerciseFigure(ex, Modifier.size(78.dp), color, fingers = if (single) setOf(finger) else FINGERS.indices.toSet(), left = leftHand)
+        UiText(if (single) FINGERS[finger].text else ex.name(level), 13.sp, color, Modifier.padding(horizontal = 30.dp), align = TextAlign.Center)
         if (ex.kind == Kind.TIME) {
-            UiText("$left s", 30.sp, Gta.White, Modifier.clickable { paused = !paused }, FontWeight.ExtraBold, TextAlign.Center, 1)
+            UiText(clock(left), 30.sp, Gta.White, Modifier.clickable { paused = !paused }, FontWeight.ExtraBold, TextAlign.Center, 1)
             Box(Modifier.padding(horizontal = 60.dp)) {
                 GtaButton(if (paused) tr("Continuar", "Resume", "Continuar") else tr("Pular", "Skip", "Saltar"), height = 30.dp) {
                     sfx.play(Sound.TICK)
@@ -582,17 +604,27 @@ private fun ActiveSet(progress: Progress, ex: Exercise, level: Int, color: Color
                 }
             }
         } else {
-            UiText(ex.targetText(level), 28.sp, Gta.White, weight = FontWeight.ExtraBold, align = TextAlign.Center, lines = 1)
-            Box(Modifier.padding(horizontal = 58.dp)) {
-                GtaButton(tr("Feito", "Done", "Hecho"), height = 34.dp, highlight = color) {
+            UiText(if (single) "${ex.target(level)} $UNIT_REPS" else ex.targetText(level), 28.sp, Gta.White, weight = FontWeight.ExtraBold, align = TextAlign.Center, lines = 1)
+            val more = single && finger < FINGERS.lastIndex
+            Box(Modifier.padding(horizontal = if (more) 44.dp else 58.dp)) {
+                GtaButton(if (more) tr("Próximo dedo", "Next finger", "Siguiente dedo") else tr("Feito", "Done", "Hecho"), height = 34.dp, highlight = color) {
                     sfx.play(Sound.SELECT)
                     sfx.vibrateShort()
-                    onDone()
+                    if (more) {
+                        finger += 1
+                    } else {
+                        onDone()
+                    }
                 }
             }
         }
     }
 }
+
+/** Countdown text: seconds under a minute, m:ss above. */
+internal fun clock(seconds: Int): String = if (seconds < 60) "$seconds s" else "${seconds / 60}:${"%02d".format(seconds % 60)}"
+
+internal fun handText(left: Boolean) = if (left) tr("mão esquerda", "left hand", "mano izquierda") else tr("mão direita", "right hand", "mano derecha")
 
 /** Hint during the countdown: get into position, then hold still for the last 3 s. */
 internal fun countdownHint(left: Int) = if (left > 3) tr("Se posiciona", "Get in position", "Colócate") else tr("Fica parado", "Hold still", "Quédate quieto")
@@ -817,7 +849,7 @@ fun StatusScreen(progress: Progress, profile: Profile, openSettings: () -> Unit)
                 tr("Missões", "Missions", "Misiones") to "${progress.totalMissions}",
                 tr("Exercícios", "Exercises", "Ejercicios") to "${progress.totalExercises}",
                 tr("Ritmo", "Pace", "Ritmo") to Progression.pace(level),
-                tr("Séries", "Sets", "Series") to "${Progression.sets(level)}",
+                tr("Séries", "Sets", "Series") to "${Progression.SETS}",
                 tr("Descanso", "Rest", "Descanso") to "${Progression.rest(level)} s",
             ) + listOfNotNull(
                 if (profile.weight > 0f) tr("Peso", "Weight", "Peso") to "${Health.num(profile.weight)} kg" else null,

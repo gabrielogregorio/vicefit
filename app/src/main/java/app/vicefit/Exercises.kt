@@ -14,7 +14,14 @@ enum class Category(private val nameText: Localized, private val shortText: Loca
     BARBELL(t("Barra 20 kg", "20 kg barbell", "Barra 20 kg"), t("Barra", "Barbell", "Barra")),
     RUNNING(t("Corrida parada", "Running in place", "Correr en el sitio"), t("Corrida", "Running", "Carrera")),
     FOCUS(t("Treino de foco", "Focus training", "Entrenamiento de enfoque"), t("Foco", "Focus", "Enfoque")),
+    LIGHT(t("Queima leve", "Light burn", "Quema ligera"), t("Leve", "Light", "Ligero")),
+    MIXED(t("Diversos", "Mixed", "Varios"), t("Diversos", "Mixed", "Varios")),
+    FLEXIBILITY(t("Flexibilidade", "Flexibility", "Flexibilidad"), t("Flex", "Flex", "Flex")),
+    GRIP(t("Handgrip", "Handgrip", "Handgrip"), t("Pegada", "Grip", "Agarre")),
     ;
+
+    /** Light burn, Mixed and Flexibility: low effort, always a short rest. */
+    val light: Boolean get() = this == LIGHT || this == MIXED || this == FLEXIBILITY
 
     val title: String get() = nameText.text
     val short: String get() = shortText.text
@@ -35,6 +42,17 @@ data class Stage(
 
 val UNIT_REPS = t("reps", "reps", "reps")
 
+/** Fingers of the finger gripper, in the order they are worked: index to pinky. */
+val FINGERS = listOf(
+    t("Indicador", "Index finger", "Índice"),
+    t("Médio", "Middle finger", "Medio"),
+    t("Anelar", "Ring finger", "Anular"),
+    t("Mínimo", "Pinky", "Meñique"),
+)
+
+/** Loads of the adjustable gripper used by the hold exercise, one stage each (the gripper goes from 5 to 60 kg). */
+val GRIP_LOADS = listOf(20, 25, 30, 35, 40, 45, 50)
+
 data class Exercise(
     val id: String,
     val category: Category,
@@ -46,6 +64,8 @@ data class Exercise(
     val barbell: Boolean = false,
     val unit: Localized = UNIT_REPS,
     val focus: Focus? = null,
+    /** Sets of the exercise; never more than [Progression.SETS]. */
+    val sets: Int = Progression.SETS,
 ) {
     fun stage(level: Int): Stage = stages.last { level >= it.level }
 
@@ -66,7 +86,8 @@ data class Exercise(
     fun targetText(level: Int): String {
         val a = target(level)
         if (kind == Kind.TIME) {
-            return "$a s"
+            // long fixed timers read better in minutes
+            return if (a >= 120 && a % 60 == 0) "${a / 60} min" else "$a s"
         }
 
         return if (perSide) tr("$a por lado", "$a per side", "$a por lado") else "$a $unit"
@@ -74,12 +95,8 @@ data class Exercise(
 }
 
 object Progression {
-    fun sets(level: Int): Int = when {
-        level <= 4 -> 2
-        level <= 14 -> 3
-        level <= 29 -> 4
-        else -> 5
-    }
+    /** Every exercise has two sets at every level: the level makes the set harder (reps, seconds, variation), never longer in sets. */
+    const val SETS = 2
 
     /** Rest between sets drops slowly: 75 s at level 1, floor of 30 s. */
     fun rest(level: Int): Int = max(30, 75 - (level - 1) * 2)
@@ -227,6 +244,19 @@ object Catalog {
                 Stage(
                     12, t("Ponte com halter 8 kg", "Dumbbell glute bridge 8 kg", "Puente con mancuerna 8 kg"), 10, 0.6, 20,
                     t("Halter apoiado no quadril, segurando com as duas mãos.", "Dumbbell resting on your hips, held with both hands.", "Mancuerna apoyada en la cadera, sujeta con las dos manos."),
+                ),
+            ),
+        ),
+        Exercise(
+            "side_bend", Category.CORE, Kind.REPS, Anim.SIDE_BEND, false, true,
+            listOf(
+                Stage(
+                    1, t("Flexão lateral do tronco", "Standing side bend", "Flexión lateral del tronco"), 8, 0.5, 20,
+                    t(
+                        "Em pé, uma mão desce pela lateral da coxa e o tronco inclina pro lado, sem girar nem ir pra frente. Volta e troca.",
+                        "Standing, slide one hand down the side of your thigh and lean your torso sideways, no twisting or leaning forward. Come back and switch.",
+                        "De pie, una mano baja por el lateral del muslo y el tronco se inclina hacia el lado, sin girar ni ir hacia delante. Vuelve y cambia.",
+                    ),
                 ),
             ),
         ),
@@ -503,12 +533,206 @@ object Catalog {
             ),
             focus = Focus.BreathHold,
         ),
+        Exercise(
+            "knee_raise", Category.LIGHT, Kind.REPS, Anim.KNEE_RAISE, false, true,
+            listOf(
+                Stage(
+                    1, t("Elevação de joelho em pé", "Standing knee raise", "Elevación de rodilla de pie"), 8, 0.5, 20,
+                    t(
+                        "Em pé, sobe um joelho até a altura do quadril e desce devagar. Sem pular.",
+                        "Standing, lift one knee to hip height and lower slowly. No jumping.",
+                        "De pie, sube una rodilla hasta la cadera y baja despacio. Sin saltar.",
+                    ),
+                ),
+            ),
+        ),
+        Exercise(
+            "wall_sit", Category.LIGHT, Kind.TIME, Anim.WALL_SIT, false, false,
+            listOf(
+                Stage(
+                    1, t("Cadeirinha na parede", "Wall sit", "Sentadilla en pared"), 15, 2.0, 75,
+                    t(
+                        "Costas na parede, joelhos em 90 graus. Respira normal.",
+                        "Back against the wall, knees at 90 degrees. Breathe normally.",
+                        "Espalda en la pared, rodillas a 90 grados. Respira normal.",
+                    ),
+                ),
+            ),
+        ),
+        Exercise(
+            "calf_raise", Category.LIGHT, Kind.REPS, Anim.CALF_RAISE, false, false,
+            listOf(
+                Stage(
+                    1, t("Panturrilha em pé", "Standing calf raise", "Elevación de talones"), 10, 0.6, 25,
+                    t(
+                        "Sobe na ponta dos pés, segura 1 s em cima e desce devagar.",
+                        "Rise onto your toes, hold 1 s at the top and lower slowly.",
+                        "Sube a la punta de los pies, aguanta 1 s arriba y baja despacio.",
+                    ),
+                ),
+            ),
+        ),
+        Exercise(
+            "arm_circles", Category.LIGHT, Kind.TIME, Anim.LATERAL_RAISE, false, false,
+            listOf(
+                Stage(
+                    1, t("Círculos com os braços", "Arm circles", "Círculos con los brazos"), 20, 2.0, 60,
+                    t(
+                        "Braços abertos na altura do ombro, círculos pequenos. Troca o sentido na metade.",
+                        "Arms out at shoulder height, small circles. Switch direction halfway.",
+                        "Brazos abiertos a la altura del hombro, círculos pequeños. Cambia de sentido a la mitad.",
+                    ),
+                ),
+            ),
+        ),
+        Exercise(
+            "donkey_kick", Category.MIXED, Kind.REPS, Anim.KICKBACK, false, true,
+            listOf(
+                Stage(
+                    1, t("Coice de quatro apoios", "Donkey kick", "Patada de glúteo"), 8, 0.5, 20,
+                    t(
+                        "De quatro apoios, empurra o calcanhar pro teto com o joelho dobrado. Aperta o glúteo em cima.",
+                        "On all fours, push your heel to the ceiling with the knee bent. Squeeze your glute at the top.",
+                        "En cuatro apoyos, empuja el talón al techo con la rodilla doblada. Aprieta el glúteo arriba.",
+                    ),
+                ),
+            ),
+        ),
+        Exercise(
+            "side_leg_raise", Category.MIXED, Kind.REPS, Anim.SIDE_LEG_RAISE, false, true,
+            listOf(
+                Stage(
+                    1, t("Elevação de perna deitado de lado", "Side-lying leg raise", "Elevación de pierna de lado"), 8, 0.5, 20,
+                    t(
+                        "Deitado de lado, sobe a perna de cima reta e desce sem encostar.",
+                        "Lying on your side, lift the top leg straight and lower without touching.",
+                        "Tumbado de lado, sube la pierna de arriba recta y baja sin tocar.",
+                    ),
+                ),
+            ),
+        ),
+        Exercise(
+            "sunbath", Category.MIXED, Kind.TIME, Anim.BREATHE, false, false,
+            listOf(
+                Stage(
+                    1, t("Tomar sol", "Get some sun", "Tomar el sol"), 600, 0.0, 600,
+                    t(
+                        "10 minutos no sol, braços e pernas de fora. Prefere antes das 10 h ou depois das 16 h.",
+                        "10 minutes in the sun, arms and legs uncovered. Prefer before 10 am or after 4 pm.",
+                        "10 minutos al sol, brazos y piernas al descubierto. Mejor antes de las 10 h o después de las 16 h.",
+                    ),
+                ),
+            ),
+            sets = 1,
+        ),
+        Exercise(
+            "forward_fold", Category.FLEXIBILITY, Kind.TIME, Anim.FORWARD_FOLD, false, false,
+            listOf(
+                Stage(
+                    1, t("Alongamento sentado à frente", "Seated forward fold", "Flexión sentada hacia delante"), 20, 2.0, 60,
+                    t(
+                        "Sentado, pernas esticadas, leva as mãos na direção dos pés sem forçar.",
+                        "Seated, legs straight, reach your hands toward your feet without forcing.",
+                        "Sentado, piernas estiradas, lleva las manos hacia los pies sin forzar.",
+                    ),
+                ),
+            ),
+        ),
+        Exercise(
+            "child_pose", Category.FLEXIBILITY, Kind.TIME, Anim.CHILD_POSE, false, false,
+            listOf(
+                Stage(
+                    1, t("Postura da criança", "Child's pose", "Postura del niño"), 20, 2.0, 75,
+                    t(
+                        "Senta nos calcanhares, testa no chão, braços esticados à frente.",
+                        "Sit back on your heels, forehead on the floor, arms stretched forward.",
+                        "Siéntate sobre los talones, frente en el suelo, brazos estirados al frente.",
+                    ),
+                ),
+            ),
+        ),
+        Exercise(
+            "cobra", Category.FLEXIBILITY, Kind.TIME, Anim.COBRA, false, false,
+            listOf(
+                Stage(
+                    1, t("Cobra", "Cobra stretch", "Cobra"), 15, 1.5, 45,
+                    t(
+                        "De bruços, sobe o peito com as mãos no chão. Quadril fica no chão.",
+                        "Lying face down, lift your chest with your hands on the floor. Hips stay down.",
+                        "Boca abajo, sube el pecho con las manos en el suelo. La cadera queda en el suelo.",
+                    ),
+                ),
+            ),
+        ),
+        Exercise(
+            "hip_flexor_stretch", Category.FLEXIBILITY, Kind.TIME, Anim.LUNGE_STRETCH, false, false,
+            listOf(
+                Stage(
+                    1, t("Alongamento do quadril", "Hip flexor stretch", "Estiramiento de cadera"), 20, 2.0, 60,
+                    t(
+                        "Joelho de trás no chão, quadril pra frente, braços pra cima. Troca o lado a cada série.",
+                        "Back knee on the floor, hips forward, arms up. Switch sides every set.",
+                        "Rodilla de atrás en el suelo, cadera adelante, brazos arriba. Cambia de lado en cada serie.",
+                    ),
+                ),
+            ),
+        ),
+        Exercise(
+            "finger_grip", Category.GRIP, Kind.REPS, Anim.BREATHE, false, false,
+            listOf(
+                Stage(
+                    1, t("Handgrip de dedos: 4 juntos", "Finger gripper: all 4", "Handgrip de dedos: los 4"), 10, 1.0, 30,
+                    t(
+                        "Dedão de apoio, aperta os 4 dedos juntos até o fim e solta devagar. Série 1 mão direita, série 2 mão esquerda.",
+                        "Thumb as the base, squeeze all 4 fingers to the end and release slowly. Set 1 right hand, set 2 left hand.",
+                        "Pulgar de apoyo, aprieta los 4 dedos juntos hasta el final y suelta despacio. Serie 1 mano derecha, serie 2 mano izquierda.",
+                    ),
+                ),
+            ),
+        ),
+        Exercise(
+            "finger_grip_single", Category.GRIP, Kind.REPS, Anim.BREATHE, false, false,
+            listOf(
+                Stage(
+                    1, t("Handgrip de dedos: um por vez", "Finger gripper: one at a time", "Handgrip de dedos: uno a uno"), 5, 0.4, 15,
+                    t(
+                        "Aperta só um dedo, do indicador ao mínimo, sem os outros descerem junto. Série 1 mão direita, série 2 mão esquerda.",
+                        "Squeeze one finger alone, from index to pinky, without the others going down with it. Set 1 right hand, set 2 left hand.",
+                        "Aprieta un solo dedo, del índice al meñique, sin que los demás bajen con él. Serie 1 mano derecha, serie 2 mano izquierda.",
+                    ),
+                ),
+            ),
+            unit = t("por dedo", "per finger", "por dedo"),
+        ),
+        Exercise(
+            "grip_hold", Category.GRIP, Kind.TIME, Anim.BREATHE, false, false,
+            // the hold grows 1 s per level up to 20 s; then the load goes up 5 kg and the hold restarts at 10 s
+            GRIP_LOADS.mapIndexed { i, kg ->
+                Stage(
+                    if (i == 0) 1 else 5 + i * 11, t("Handgrip $kg kg: segura", "Gripper $kg kg: hold", "Handgrip $kg kg: aguanta"), if (i == 0) 6 else 10, 1.0, 20,
+                    t(
+                        "Regula em $kg kg, fecha até o fim e segura fechado. Série 1 mão direita, série 2 mão esquerda.",
+                        "Set it to $kg kg, close it all the way and hold it closed. Set 1 right hand, set 2 left hand.",
+                        "Ajústalo a $kg kg, ciérralo hasta el final y aguanta cerrado. Serie 1 mano derecha, serie 2 mano izquierda.",
+                    ),
+                )
+            },
+        ),
     )
+
+    /** The finger gripper exercise that goes one finger at a time: the set walks through [FINGERS]. */
+    const val SINGLE_FINGER = "finger_grip_single"
+
+    /** One hand per set: right on the first, left on the second. */
+    val alternatingHands = setOf("finger_grip", "finger_grip_single", "grip_hold")
+
+    /** Hand that works on set [n] (0-based) of an alternating exercise; with one arm injured the healthy hand takes both sets. */
+    fun leftHandOnSet(n: Int, relief: Relief?): Boolean = if (relief is Relief.OneSide) relief.left else n % 2 == 1
 
     fun ofCategory(c: Category) = all.filter { it.category == c }
 
     /**
-     * Exercises left out are counted by hand (target + Done button): push-up (hand still on the floor), bridge (the watch on the arm does not follow the hips) and overhead triceps extension (0 to 3 in the real sets).
+     * Exercises left out are counted by hand (target + Done button): push-up (hand still on the floor), bridge (the watch on the arm does not follow the hips), overhead triceps extension (0 to 3 in the real sets) and side bend (no real recording to tune a threshold yet).
      */
     val detections: Map<String, Detection> = mapOf(
         "squat" to Detection.Vertical(0.35f),

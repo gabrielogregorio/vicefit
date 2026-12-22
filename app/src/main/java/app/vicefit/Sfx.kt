@@ -47,15 +47,23 @@ class Sfx(ctx: Context) {
         pool.play(id, volume, volume, 1, 0, 1f)
     }
 
+    /** One pulse at full motor power: the predefined click was too weak to feel on the wrist mid-exercise. */
     fun vibrateShort() {
-        vibrator.vibrate(VibrationEffect.createPredefined(VibrationEffect.EFFECT_CLICK))
+        vibrator.vibrate(VibrationEffect.createOneShot(SHORT_MS, FULL))
     }
 
+    /** Three pulses at full power, the last one longer: set, rest and mission endings. */
     fun vibrateStrong() {
-        vibrator.vibrate(VibrationEffect.createWaveform(longArrayOf(0, 120, 80, 120, 80, 260), -1))
+        vibrator.vibrate(VibrationEffect.createWaveform(longArrayOf(0, 200, 80, 200, 80, 420), intArrayOf(0, FULL, 0, FULL, 0, FULL), -1))
     }
 
     fun release() {
         pool.release()
+    }
+
+    companion object {
+        /** Maximum amplitude the API accepts (100%). */
+        const val FULL = 255
+        const val SHORT_MS = 120L
     }
 }
