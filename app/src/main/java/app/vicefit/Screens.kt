@@ -319,6 +319,7 @@ private fun categoryIcon(c: Category) = when (c) {
     Category.MIXED -> Icon.STAR
     Category.FLEXIBILITY -> Icon.HOURGLASS
     Category.GRIP -> Icon.DUMBBELL
+    Category.BAND -> Icon.BOLT
 }
 
 // ---------------------------------------------------------------- category list
@@ -684,7 +685,7 @@ private fun SensorSet(ex: Exercise, level: Int, color: Color, n: Int, total: Int
         verticalArrangement = Arrangement.SpaceBetween,
     ) {
         UiText(setLabel(n + 1, total), 12.sp, Gta.Gray, weight = FontWeight.Medium, lines = 1)
-        Figure(ex.anim, ex.dumbbell, Modifier.size(50.dp), color = color, barbell = ex.barbell)
+        Figure(ex.anim, ex.dumbbell, Modifier.size(50.dp), color = color, barbell = ex.barbell, band = ex.band)
         UiText(ex.name(level), 12.sp, color, Modifier.padding(horizontal = 34.dp), align = TextAlign.Center, lines = 1)
         if (reading.noSensor) {
             UiText(noSensorText(), 12.sp, Gta.Gray, align = TextAlign.Center, lines = 1)

@@ -29,6 +29,9 @@ class Pose(vararg xy: Float) {
     fun lerp(o: Pose, t: Float): List<Offset> = p.zip(o.p) { a, b -> a + (b - a) * t }
 }
 
+/** Where the elastic runs on the figure: from the hands to the feet, between the hands, around the back, or around the knees. */
+enum class Band { FEET, HANDS, BACK, KNEES }
+
 enum class Anim(val a: Pose, val b: Pose, val ms: Int) {
     SQUAT(
         Pose(50f, 17f, 50f, 28f, 50f, 55f, 52f, 72f, 50f, 90f, 52f, 72f, 50f, 90f, 60f, 32f, 72f, 32f, 60f, 32f, 72f, 32f),
@@ -195,6 +198,41 @@ enum class Anim(val a: Pose, val b: Pose, val ms: Int) {
         Pose(51f, 33f, 51f, 44f, 50f, 69f, 67f, 72f, 68f, 90f, 39f, 87f, 26f, 90f, 54f, 30f, 56f, 16f, 54f, 30f, 56f, 16f),
         2800,
     ),
+    BAND_SQUAT(
+        Pose(50f, 17f, 50f, 28f, 50f, 55f, 52f, 72f, 50f, 90f, 52f, 72f, 50f, 90f, 57f, 40f, 56f, 29f, 57f, 40f, 56f, 29f),
+        Pose(57f, 35f, 54f, 45f, 38f, 67f, 60f, 70f, 52f, 90f, 60f, 70f, 52f, 90f, 62f, 56f, 61f, 45f, 62f, 56f, 61f, 45f),
+        1500,
+    ),
+    SHRUG(
+        Pose(50f, 17f, 50f, 28f, 50f, 55f, 44f, 72f, 40f, 90f, 56f, 72f, 60f, 90f, 42f, 42f, 40f, 56f, 58f, 42f, 60f, 56f),
+        Pose(50f, 15.5f, 50f, 24f, 50f, 55f, 44f, 72f, 40f, 90f, 56f, 72f, 60f, 90f, 41f, 38f, 40f, 52f, 59f, 38f, 60f, 52f),
+        1100,
+    ),
+    UPRIGHT_ROW(
+        Pose(50f, 17f, 50f, 28f, 50f, 55f, 46f, 72f, 45f, 90f, 54f, 72f, 55f, 90f, 44f, 42f, 47f, 55f, 56f, 42f, 53f, 55f),
+        Pose(50f, 17f, 50f, 28f, 50f, 55f, 46f, 72f, 45f, 90f, 54f, 72f, 55f, 90f, 35f, 25f, 46f, 31f, 65f, 25f, 54f, 31f),
+        1300,
+    ),
+    PULL_APART(
+        Pose(50f, 17f, 50f, 28f, 50f, 55f, 46f, 72f, 45f, 90f, 54f, 72f, 55f, 90f, 43f, 34f, 46f, 31f, 57f, 34f, 54f, 31f),
+        Pose(50f, 17f, 50f, 28f, 50f, 55f, 46f, 72f, 45f, 90f, 54f, 72f, 55f, 90f, 37f, 29f, 24f, 30f, 63f, 29f, 76f, 30f),
+        1300,
+    ),
+    BAND_PRESS(
+        Pose(50f, 17f, 50f, 28f, 50f, 55f, 52f, 72f, 50f, 90f, 52f, 72f, 50f, 90f, 45f, 40f, 56f, 36f, 45f, 40f, 56f, 36f),
+        Pose(50f, 17f, 50f, 28f, 50f, 55f, 52f, 72f, 50f, 90f, 52f, 72f, 50f, 90f, 62f, 32f, 75f, 33f, 62f, 32f, 75f, 33f),
+        1300,
+    ),
+    SEATED_ROW(
+        Pose(41f, 52f, 40f, 62f, 40f, 86f, 60f, 86f, 82f, 86f, 60f, 86f, 82f, 86f, 53f, 68f, 66f, 73f, 53f, 68f, 66f, 73f),
+        Pose(39f, 52f, 40f, 62f, 40f, 86f, 60f, 86f, 82f, 86f, 60f, 86f, 82f, 86f, 32f, 73f, 45f, 72f, 32f, 73f, 45f, 72f),
+        1400,
+    ),
+    KNEE_OPENING(
+        Pose(50f, 30f, 50f, 41f, 50f, 66f, 45f, 70f, 45f, 90f, 55f, 70f, 55f, 90f, 43f, 54f, 46f, 66f, 57f, 54f, 54f, 66f),
+        Pose(50f, 30f, 50f, 41f, 50f, 66f, 34f, 70f, 40f, 90f, 66f, 70f, 60f, 90f, 41f, 54f, 40f, 67f, 59f, 54f, 60f, 67f),
+        1300,
+    ),
 }
 
 /** Figure of an exercise: the hand with the working fingers for the grippers, the body for everything else. */
@@ -212,7 +250,7 @@ fun ExerciseFigure(
 
         return
     }
-    Figure(ex.anim, ex.dumbbell, modifier, running, color, ex.barbell)
+    Figure(ex.anim, ex.dumbbell, modifier, running, color, ex.barbell, ex.band)
 }
 
 /**
@@ -269,6 +307,7 @@ fun Figure(
     running: Boolean = true,
     color: Color = Gta.Strength,
     barbell: Boolean = false,
+    band: Band? = null,
 ) {
     val transition = rememberInfiniteTransition(label = "figure")
     val t by transition.animateFloat(
@@ -321,6 +360,20 @@ fun Figure(
         drawCircle(color.copy(alpha = 0.12f * glow), side * 0.08f, head)
         drawCircle(color, side * 0.058f, head)
 
+        if (band != null) {
+            // drawn over the body: seen from the side the elastic runs right along the limbs and would vanish behind them
+            val shoulderBlades = P(1) + (P(2) - P(1)) * 0.22f - Offset(side * 0.03f, 0f)
+            val runs = when (band) {
+                Band.FEET -> listOf(P(8) to P(4), P(10) to P(6))
+                Band.HANDS -> listOf(P(8) to P(10))
+                Band.BACK -> listOf(P(8) to shoulderBlades)
+                Band.KNEES -> listOf(P(3) to P(5))
+            }
+            runs.forEach { (from, to) ->
+                drawLine(Gta.White.copy(alpha = 0.16f), from, to, side * 0.05f, StrokeCap.Round)
+                drawLine(Gta.White.copy(alpha = 0.9f), from, to, side * 0.018f, StrokeCap.Round)
+            }
+        }
         if (dumbbell) {
             drawDumbbell(P(10), P(9), side, Gta.Gray)
             drawDumbbell(P(8), P(7), side, Gta.White)
