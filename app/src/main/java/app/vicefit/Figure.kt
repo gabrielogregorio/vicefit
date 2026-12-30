@@ -198,6 +198,41 @@ enum class Anim(val a: Pose, val b: Pose, val ms: Int) {
         Pose(51f, 33f, 51f, 44f, 50f, 69f, 67f, 72f, 68f, 90f, 39f, 87f, 26f, 90f, 54f, 30f, 56f, 16f, 54f, 30f, 56f, 16f),
         2800,
     ),
+    TWIST(
+        Pose(50f, 17f, 50f, 28f, 50f, 55f, 46f, 72f, 45f, 90f, 54f, 72f, 55f, 90f, 35f, 35f, 43f, 37f, 55f, 37f, 46f, 37f),
+        Pose(50f, 17f, 50f, 28f, 50f, 55f, 46f, 72f, 45f, 90f, 54f, 72f, 55f, 90f, 45f, 37f, 54f, 37f, 65f, 35f, 57f, 37f),
+        900,
+    ),
+    STANDING_OBLIQUE(
+        Pose(50f, 17f, 50f, 28f, 50f, 55f, 46f, 72f, 45f, 90f, 54f, 72f, 55f, 90f, 38f, 22f, 46f, 16f, 62f, 22f, 54f, 16f),
+        Pose(44f, 19f, 46f, 29f, 50f, 55f, 35f, 52f, 33f, 68f, 54f, 72f, 55f, 90f, 34f, 27f, 40f, 19f, 57f, 23f, 49f, 17f),
+        1300,
+    ),
+    SUMO_SQUAT(
+        Pose(50f, 17f, 50f, 28f, 50f, 55f, 42f, 72f, 36f, 90f, 58f, 72f, 64f, 90f, 45f, 42f, 49f, 54f, 55f, 42f, 51f, 54f),
+        Pose(50f, 30f, 50f, 41f, 50f, 66f, 33f, 70f, 36f, 90f, 67f, 70f, 64f, 90f, 45f, 54f, 49f, 66f, 55f, 54f, 51f, 66f),
+        1500,
+    ),
+    STANDING_KICKBACK(
+        Pose(52f, 17f, 51f, 28f, 50f, 55f, 52f, 72f, 50f, 90f, 52f, 72f, 50f, 90f, 58f, 40f, 66f, 44f, 58f, 40f, 66f, 44f),
+        Pose(56f, 19f, 54f, 29f, 50f, 55f, 39f, 68f, 26f, 77f, 52f, 72f, 50f, 90f, 60f, 41f, 67f, 45f, 60f, 41f, 67f, 45f),
+        1400,
+    ),
+    STANDING_ABDUCTION(
+        Pose(50f, 17f, 50f, 28f, 50f, 55f, 46f, 72f, 45f, 90f, 54f, 72f, 55f, 90f, 40f, 43f, 47f, 53f, 60f, 43f, 53f, 53f),
+        Pose(52f, 17f, 51f, 28f, 50f, 55f, 37f, 68f, 26f, 81f, 54f, 72f, 55f, 90f, 41f, 43f, 47f, 53f, 61f, 43f, 53f, 53f),
+        1300,
+    ),
+    FLOOR_FLY(
+        Pose(16f, 82f, 26f, 85f, 54f, 86f, 68f, 69f, 80f, 88f, 68f, 69f, 80f, 88f, 32f, 84f, 37f, 79f, 32f, 84f, 37f, 79f),
+        Pose(16f, 82f, 26f, 85f, 54f, 86f, 68f, 69f, 80f, 88f, 68f, 69f, 80f, 88f, 28f, 71f, 30f, 57f, 28f, 71f, 30f, 57f),
+        1500,
+    ),
+    PULLOVER(
+        Pose(18f, 82f, 28f, 85f, 54f, 86f, 68f, 69f, 80f, 88f, 68f, 69f, 80f, 88f, 15f, 73f, 5f, 78f, 15f, 73f, 5f, 78f),
+        Pose(18f, 82f, 28f, 85f, 54f, 86f, 68f, 69f, 80f, 88f, 68f, 69f, 80f, 88f, 28f, 71f, 29f, 57f, 28f, 71f, 29f, 57f),
+        1600,
+    ),
     BAND_SQUAT(
         Pose(50f, 17f, 50f, 28f, 50f, 55f, 52f, 72f, 50f, 90f, 52f, 72f, 50f, 90f, 57f, 40f, 56f, 29f, 57f, 40f, 56f, 29f),
         Pose(57f, 35f, 54f, 45f, 38f, 67f, 60f, 70f, 52f, 90f, 60f, 70f, 52f, 90f, 62f, 56f, 61f, 45f, 62f, 56f, 61f, 45f),

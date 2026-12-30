@@ -34,7 +34,7 @@ class CatalogTest {
     @Test
     fun lightTracksHaveNoSensorAndNoEquipment() {
         val light = listOf(Category.LIGHT, Category.MIXED, Category.FLEXIBILITY).flatMap { Catalog.ofCategory(it) }
-        assertEquals(11, light.size)
+        assertEquals(13, light.size)
         assertTrue(light.all { it.category.light })
         assertTrue(light.all { it.detection == null && it.focus == null && !it.dumbbell && !it.barbell })
         assertTrue(Catalog.ofCategory(Category.FLEXIBILITY).all { it.kind == Kind.TIME })

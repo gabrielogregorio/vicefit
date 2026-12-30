@@ -264,6 +264,45 @@ object Catalog {
             ),
         ),
         Exercise(
+            "standing_twist", Category.CORE, Kind.REPS, Anim.TWIST, false, true,
+            listOf(
+                Stage(
+                    1, t("Giro de tronco em pé", "Standing torso twist", "Giro de tronco de pie"), 10, 0.6, 25,
+                    t(
+                        "Em pé, mãos juntas na frente do tronco, quadril parado. Gira o tronco pra um lado e pro outro, devagar e sem embalo.",
+                        "Standing, hands together in front of your torso, hips still. Turn your torso to one side and the other, slowly and without momentum.",
+                        "De pie, manos juntas delante del tronco, cadera quieta. Gira el tronco a un lado y al otro, despacio y sin impulso.",
+                    ),
+                ),
+            ),
+        ),
+        Exercise(
+            "standing_oblique_crunch", Category.CORE, Kind.REPS, Anim.STANDING_OBLIQUE, false, true,
+            listOf(
+                Stage(
+                    1, t("Abdominal oblíquo em pé", "Standing oblique crunch", "Abdominal oblicuo de pie"), 8, 0.5, 20,
+                    t(
+                        "Em pé, mãos atrás da cabeça. Sobe o joelho pelo lado e desce o cotovelo do mesmo lado até quase encostar. Volta e troca.",
+                        "Standing, hands behind your head. Lift one knee out to the side and bring the elbow of the same side down until they almost touch. Come back and switch.",
+                        "De pie, manos detrás de la cabeza. Sube la rodilla por el lado y baja el codo del mismo lado hasta casi tocarla. Vuelve y cambia.",
+                    ),
+                ),
+            ),
+        ),
+        Exercise(
+            "stomach_vacuum", Category.CORE, Kind.TIME, Anim.BREATHE, false, false,
+            listOf(
+                Stage(
+                    1, t("Vácuo abdominal", "Stomach vacuum", "Vacío abdominal"), 10, 1.0, 40,
+                    t(
+                        "Em pé, solta todo o ar e puxa o umbigo pra dentro, na direção das costas. Segura respirando curto pelo nariz.",
+                        "Standing, breathe all the way out and pull your belly button in toward your back. Hold it, taking short breaths through your nose.",
+                        "De pie, suelta todo el aire y lleva el ombligo hacia dentro, hacia la espalda. Aguanta respirando corto por la nariz.",
+                    ),
+                ),
+            ),
+        ),
+        Exercise(
             "lateral_raise", Category.STRENGTH, Kind.REPS, Anim.LATERAL_RAISE, true, false,
             listOf(
                 Stage(
@@ -278,6 +317,53 @@ object Catalog {
                 Stage(
                     1, t("Tríceps francês 8 kg", "Overhead triceps extension 8 kg", "Press francés 8 kg"), 8, 0.5, 18,
                     t("Um halter com as duas mãos atrás da cabeça.", "One dumbbell in both hands behind your head.", "Una mancuerna con las dos manos detrás de la cabeza."),
+                ),
+            ),
+        ),
+        Exercise(
+            "sumo_squat", Category.STRENGTH, Kind.REPS, Anim.SUMO_SQUAT, false, false,
+            listOf(
+                Stage(
+                    1, t("Agachamento sumô", "Sumo squat", "Sentadilla sumo"), 8, 0.8, 20,
+                    t(
+                        "Pés bem afastados, pontas viradas pra fora. Desce reto com os joelhos acompanhando os pés e sobe empurrando o chão.",
+                        "Feet wide apart, toes turned out. Lower straight down with your knees following your feet and push the floor to stand up.",
+                        "Pies bien separados, puntas hacia fuera. Baja recto con las rodillas siguiendo los pies y sube empujando el suelo.",
+                    ),
+                ),
+                Stage(
+                    10, t("Agachamento sumô 8 kg", "Sumo squat 8 kg", "Sentadilla sumo 8 kg"), 8, 0.6, 18,
+                    t(
+                        "Mesmo movimento, um halter seguro com as duas mãos entre as pernas.",
+                        "Same movement, one dumbbell held with both hands between your legs.",
+                        "Mismo movimiento, una mancuerna sujeta con las dos manos entre las piernas.",
+                    ),
+                ),
+            ),
+        ),
+        Exercise(
+            "floor_fly", Category.STRENGTH, Kind.REPS, Anim.FLOOR_FLY, true, false,
+            listOf(
+                Stage(
+                    1, t("Crucifixo no chão 2×8 kg", "Floor fly 2×8 kg", "Aperturas en el suelo 2×8 kg"), 6, 0.5, 15,
+                    t(
+                        "Deitado, halteres acima do tronco, cotovelos levemente dobrados. Abre os braços até os cotovelos tocarem o chão e fecha de novo em cima.",
+                        "Lying down, dumbbells above your torso, elbows slightly bent. Open your arms until your elbows touch the floor and close them again at the top.",
+                        "Tumbado, mancuernas sobre el tronco, codos ligeramente doblados. Abre los brazos hasta que los codos toquen el suelo y cierra de nuevo arriba.",
+                    ),
+                ),
+            ),
+        ),
+        Exercise(
+            "pullover", Category.STRENGTH, Kind.REPS, Anim.PULLOVER, true, false,
+            listOf(
+                Stage(
+                    1, t("Pullover com halter 8 kg", "Dumbbell pullover 8 kg", "Pullover con mancuerna 8 kg"), 8, 0.5, 18,
+                    t(
+                        "Deitado, um halter com as duas mãos acima do tronco. Leva pra trás da cabeça com os braços quase esticados e volta devagar.",
+                        "Lying down, one dumbbell in both hands above your torso. Take it back behind your head with your arms almost straight and return slowly.",
+                        "Tumbado, una mancuerna con las dos manos sobre el tronco. Llévala detrás de la cabeza con los brazos casi estirados y vuelve despacio.",
+                    ),
                 ),
             ),
         ),
@@ -610,6 +696,32 @@ object Catalog {
                         "Deitado de lado, sobe a perna de cima reta e desce sem encostar.",
                         "Lying on your side, lift the top leg straight and lower without touching.",
                         "Tumbado de lado, sube la pierna de arriba recta y baja sin tocar.",
+                    ),
+                ),
+            ),
+        ),
+        Exercise(
+            "standing_kickback", Category.MIXED, Kind.REPS, Anim.STANDING_KICKBACK, false, true,
+            listOf(
+                Stage(
+                    1, t("Coice em pé", "Standing kickback", "Patada atrás de pie"), 8, 0.5, 20,
+                    t(
+                        "Em pé, mãos apoiadas numa cadeira ou parede, tronco levemente inclinado. Leva uma perna reta pra trás sem arquear a lombar e volta devagar.",
+                        "Standing, hands on a chair or wall, torso leaning slightly forward. Take one leg straight back without arching your lower back and return slowly.",
+                        "De pie, manos apoyadas en una silla o pared, tronco ligeramente inclinado. Lleva una pierna recta hacia atrás sin arquear la zona lumbar y vuelve despacio.",
+                    ),
+                ),
+            ),
+        ),
+        Exercise(
+            "standing_leg_raise", Category.MIXED, Kind.REPS, Anim.STANDING_ABDUCTION, false, true,
+            listOf(
+                Stage(
+                    1, t("Elevação lateral de perna em pé", "Standing side leg raise", "Elevación lateral de pierna de pie"), 8, 0.5, 20,
+                    t(
+                        "Em pé, mãos na cintura ou apoiadas numa cadeira. Sobe uma perna reta pro lado sem inclinar o tronco e desce sem encostar o pé.",
+                        "Standing, hands on your waist or on a chair. Lift one leg straight out to the side without leaning your torso and lower without touching the floor.",
+                        "De pie, manos en la cintura o apoyadas en una silla. Sube una pierna recta hacia el lado sin inclinar el tronco y baja sin apoyar el pie.",
                     ),
                 ),
             ),

@@ -30,6 +30,7 @@ object Injury {
         "barbell_squat", "barbell_deadlift", "barbell_row", "barbell_press", "barbell_curl", "barbell_floor_press",
         "arm_circles", "cobra", "donkey_kick", "aim", "finger_grip", "finger_grip_single", "grip_hold",
         "band_lateral_raise", "band_squat", "band_shrug", "band_upright_row", "band_pull_apart", "band_press", "band_seated_row", "band_curl",
+        "floor_fly", "pullover",
     )
 
     /** Exercises that load the legs: squatting, jumping, running, kneeling or stretching them. */
@@ -37,10 +38,11 @@ object Injury {
         "squat", "lunge", "romanian_deadlift", "jumping_jack", "bridge", "swing", "climber", "barbell_squat", "barbell_deadlift",
         "run_in_place", "jumps", "timed_jumps", "knee_raise", "wall_sit", "calf_raise", "donkey_kick", "side_leg_raise",
         "hip_flexor_stretch", "forward_fold", "child_pose", "balance", "band_squat", "band_knee_opening",
+        "sumo_squat", "standing_kickback", "standing_leg_raise", "standing_oblique_crunch",
     )
 
     /** Exercises where each side works alone, so the healthy side can still train. */
-    val oneSided = setOf("row", "press", "curl", "lateral_raise", "arm_circles", "side_leg_raise", "hip_flexor_stretch", "finger_grip", "finger_grip_single", "grip_hold", "band_lateral_raise", "band_curl")
+    val oneSided = setOf("row", "press", "curl", "lateral_raise", "arm_circles", "side_leg_raise", "hip_flexor_stretch", "finger_grip", "finger_grip_single", "grip_hold", "band_lateral_raise", "band_curl", "floor_fly", "standing_kickback", "standing_leg_raise")
 
     fun relief(id: String, injured: Set<Limb>): Relief? {
         val hit = injured.filter { (it.arm && id in arms) || (!it.arm && id in legs) }
