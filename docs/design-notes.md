@@ -18,6 +18,7 @@ Choices that were tested on a real watch (Galaxy Watch 7, Wear OS 5, 480×480) a
 - **Focus rest is fixed at 30 s**: it tires the mind, not the muscle.
 - **Two sets, always.** The level makes a set harder (reps, seconds, variation, load) and never adds a third one: three sets made the daily mission too long to keep up every day. The sun timer is the only single block.
 - **Injury mode counts the exercise as done instead of hiding it.** The goals stay as they are, the streak survives the injury and nothing has to be reconfigured when it heals. The mission still needs one exercise really done, so a day with everything covered does not level up by itself. The limb tags (`Injury.arms`, `Injury.legs`) are per exercise, not per stage.
+- **Resistance band exercises are counted by hand.** The elastic pulls the wrist differently from a dumbbell, so the thresholds tuned on the weighted versions do not carry over, and every sensor exercise must have a real recording behind it (`GoldTest`). Until there are recordings with the tube and the flat band, they use target + Done.
 - **A track with no goals is hidden from Fitness**, so the list only shows what is being trained. Goals keeps listing every exercise, which is the way to bring a track back.
 - **The grippers are counted by hand.** The watch sits on the wrist and does not see the fingers closing; the screen shows the hand, the hand of the set and the finger to press instead.
 - **Vibration is a one-shot at full amplitude**, not the system click effect, which was too weak to feel in the middle of a rep.

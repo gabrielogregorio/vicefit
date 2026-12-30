@@ -112,7 +112,10 @@ class Progress(private val sp: SharedPreferences) {
 
     fun goalsDone() = goals.count { isDone(it) }
 
-    fun doneInCategory(c: Category) = Catalog.ofCategory(c).count { isDone(it.id) }
+    /** Exercises of the track that are goals: the only ones a track lists and counts. */
+    fun goalsOfCategory(c: Category): List<Exercise> = Catalog.ofCategory(c).filter { it.id in goals }
+
+    fun doneInCategory(c: Category) = goalsOfCategory(c).count { isDone(it.id) }
 
     /** True if the streak was just lost (opens the WASTED screen). */
     fun checkStreak(today: LocalDate = LocalDate.now()): Boolean {

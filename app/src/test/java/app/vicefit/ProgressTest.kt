@@ -47,6 +47,18 @@ class ProgressTest {
     }
 
     @Test
+    fun trackListsAndCountsOnlyItsGoals() {
+        val p = Progress(FakePrefs())
+        assertEquals(listOf("squat", "pushup", "row"), p.goalsOfCategory(Category.STRENGTH).map { it.id })
+        p.toggleGoal("row")
+        assertEquals(listOf("squat", "pushup"), p.goalsOfCategory(Category.STRENGTH).map { it.id })
+        // done today but not a goal: it does not count in the track
+        p.markDone("row")
+        p.markDone("squat")
+        assertEquals(1, p.doneInCategory(Category.STRENGTH))
+    }
+
+    @Test
     fun missionClosesOnlyWithEveryGoal() {
         val p = Progress(FakePrefs())
         val ids = p.goals.toList()

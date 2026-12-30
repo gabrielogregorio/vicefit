@@ -34,7 +34,7 @@ class CatalogTest {
     @Test
     fun lightTracksHaveNoSensorAndNoEquipment() {
         val light = listOf(Category.LIGHT, Category.MIXED, Category.FLEXIBILITY).flatMap { Catalog.ofCategory(it) }
-        assertEquals(11, light.size)
+        assertEquals(13, light.size)
         assertTrue(light.all { it.category.light })
         assertTrue(light.all { it.detection == null && it.focus == null && !it.dumbbell && !it.barbell })
         assertTrue(Catalog.ofCategory(Category.FLEXIBILITY).all { it.kind == Kind.TIME })
@@ -69,6 +69,20 @@ class CatalogTest {
         val relief = Injury.relief("grip_hold", setOf(Limb.RIGHT_ARM))
         assertEquals(listOf(true, true), listOf(0, 1).map { Catalog.leftHandOnSet(it, relief) })
         assertEquals("6 per finger", Catalog.byId("finger_grip_single").targetText(5))
+    }
+
+    /** Elastic track: the four of the tube leaflet plus the flat band ones, all standing or seated, none with weights. */
+    @Test
+    fun elasticTrackIsStandingOrSeatedAndDrawsTheBand() {
+        val band = Catalog.ofCategory(Category.BAND)
+        assertEquals(9, band.size)
+        assertTrue(band.all { it.band != null && !it.dumbbell && !it.barbell && it.kind == Kind.REPS && it.detection == null })
+        assertTrue(Catalog.all.filter { it.category != Category.BAND }.all { it.band == null })
+        val lying = setOf(Anim.BRIDGE, Anim.CRUNCH, Anim.FLOOR_PRESS, Anim.SIDE_LEG_RAISE, Anim.COBRA, Anim.PUSHUP, Anim.PLANK, Anim.CLIMBER, Anim.KICKBACK, Anim.CHILD_POSE)
+        assertTrue(band.none { it.anim in lying })
+        assertTrue(band.none { it.id in Catalog.defaults })
+        assertEquals(Relief.OneSide(left = true), Injury.relief("band_curl", setOf(Limb.RIGHT_ARM)))
+        assertEquals(Relief.Excused, Injury.relief("band_knee_opening", setOf(Limb.LEFT_LEG)))
     }
 
     /** The level never adds a third set. */

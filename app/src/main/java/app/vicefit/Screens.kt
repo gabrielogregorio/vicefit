@@ -30,6 +30,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.wear.compose.foundation.lazy.ScalingLazyListState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -76,9 +78,9 @@ internal fun ScreenList(
     center: Int = 0,
     spacing: Int = 6,
     side: Int = 10,
+    state: ScalingLazyListState = rememberScalingLazyListState(initialCenterItemIndex = center),
     content: ScalingLazyListScope.() -> Unit,
 ) {
-    val state = rememberScalingLazyListState(initialCenterItemIndex = center)
     ScalingLazyColumn(
         Modifier.fillMaxSize(),
         state = state,
@@ -278,7 +280,7 @@ fun FitnessScreen(progress: Progress, sfx: Sfx, openCategory: (Category) -> Unit
             progress.activeCategories().forEach { cat ->
                 item {
                     val color = Gta.color(cat)
-                    val list = Catalog.ofCategory(cat)
+                    val list = progress.goalsOfCategory(cat)
                     val done = progress.doneInCategory(cat)
                     GtaCard(onClick = {
                         sfx.play(Sound.TICK)
@@ -319,6 +321,7 @@ private fun categoryIcon(c: Category) = when (c) {
     Category.MIXED -> Icon.STAR
     Category.FLEXIBILITY -> Icon.HOURGLASS
     Category.GRIP -> Icon.DUMBBELL
+    Category.BAND -> Icon.BOLT
 }
 
 // ---------------------------------------------------------------- category list
@@ -335,7 +338,8 @@ fun CategoryScreen(progress: Progress, sfx: Sfx, cat: Category, openExercise: (S
                     UiText(tr("Nível $n · ${Progression.SETS} séries", "Level $n · ${Progression.SETS} sets", "Nivel $n · ${Progression.SETS} series"), 12.sp, Gta.Gray, weight = FontWeight.Medium, align = TextAlign.Center)
                 }
             }
-            Catalog.ofCategory(cat).forEach { ex ->
+            // only the goals: an exercise unchecked in Goals leaves the track too
+            progress.goalsOfCategory(cat).forEach { ex ->
                 item {
                     ExerciseRow(ex, n, color, progress.isDone(ex.id), ex.id in progress.goals, injured = ex.id !in progress.doneToday && progress.relief(ex.id) != null) {
                         sfx.play(Sound.TICK)
@@ -384,8 +388,11 @@ internal fun injuryTag() = tr("Lesão · já conta", "Injury · counted", "Lesi�
 
 @Composable
 fun GoalsScreen(progress: Progress, sfx: Sfx) {
+    val state = rememberScalingLazyListState(initialCenterItemIndex = 1)
+    // each row previews its exercise, but only the rows on screen animate: the others stay still
+    val onScreen by remember { derivedStateOf { state.layoutInfo.visibleItemsInfo.map { it.index }.toSet() } }
     BlackBackground {
-        ScreenList(center = 1, spacing = 5) {
+        ScreenList(center = 1, spacing = 5, state = state) {
             item {
                 Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     UiText(tr("Objetivos", "Goals", "Objetivos"), 16.sp, Gta.MenuPink, weight = FontWeight.Bold, align = TextAlign.Center)
@@ -393,7 +400,7 @@ fun GoalsScreen(progress: Progress, sfx: Sfx) {
                     UiText(tr("$n na missão do dia", "$n in the daily mission", "$n en la misión del día"), 12.sp, Gta.Gray, weight = FontWeight.Medium, align = TextAlign.Center)
                 }
             }
-            Catalog.all.forEach { ex ->
+            Catalog.all.forEachIndexed { i, ex ->
                 item {
                     val checked = ex.id in progress.goals
                     val color = Gta.color(ex.category)
@@ -403,6 +410,11 @@ fun GoalsScreen(progress: Progress, sfx: Sfx) {
                         progress.toggleGoal(ex.id)
                     }) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
+                            Box(Modifier.size(62.dp).clip(RoundedCornerShape(12.dp)).background(color.copy(alpha = 0.12f)), contentAlignment = Alignment.Center) {
+                                // the header is item 0, so the exercise of index i is list item i + 1
+                                ExerciseFigure(ex, Modifier.size(58.dp), color, running = (i + 1) in onScreen)
+                            }
+                            Spacer(Modifier.width(8.dp))
                             Column(Modifier.weight(1f)) {
                                 UiText(ex.name(progress.level), 13.sp, Gta.White)
                                 UiText(ex.category.short, 11.sp, color, weight = FontWeight.Medium, lines = 1)
@@ -588,8 +600,9 @@ private fun ActiveSet(progress: Progress, ex: Exercise, level: Int, color: Color
         val grip = ex.id in Catalog.alternatingHands
         val leftHand = Catalog.leftHandOnSet(n, progress.relief(ex.id))
         UiText(setLabel(n + 1, total) + (if (grip) " · " + handText(leftHand) else ""), 12.sp, Gta.Gray, weight = FontWeight.Medium, lines = 1)
-        ExerciseFigure(ex, Modifier.size(78.dp), color, fingers = if (single) setOf(finger) else FINGERS.indices.toSet(), left = leftHand)
-        UiText(if (single) FINGERS[finger].text else ex.name(level), 13.sp, color, Modifier.padding(horizontal = 30.dp), align = TextAlign.Center)
+        // the figure gives up height when the name takes two lines, so the button always stays inside the round screen
+        ExerciseFigure(ex, Modifier.weight(1f, fill = false).size(78.dp), color, fingers = if (single) setOf(finger) else FINGERS.indices.toSet(), left = leftHand)
+        UiText(if (single) FINGERS[finger].text else ex.name(level), 13.sp, color, Modifier.padding(horizontal = 30.dp), align = TextAlign.Center, lines = 2)
         if (ex.kind == Kind.TIME) {
             UiText(clock(left), 30.sp, Gta.White, Modifier.clickable { paused = !paused }, FontWeight.ExtraBold, TextAlign.Center, 1)
             Box(Modifier.padding(horizontal = 60.dp)) {
@@ -684,7 +697,7 @@ private fun SensorSet(ex: Exercise, level: Int, color: Color, n: Int, total: Int
         verticalArrangement = Arrangement.SpaceBetween,
     ) {
         UiText(setLabel(n + 1, total), 12.sp, Gta.Gray, weight = FontWeight.Medium, lines = 1)
-        Figure(ex.anim, ex.dumbbell, Modifier.size(50.dp), color = color, barbell = ex.barbell)
+        Figure(ex.anim, ex.dumbbell, Modifier.size(50.dp), color = color, barbell = ex.barbell, band = ex.band)
         UiText(ex.name(level), 12.sp, color, Modifier.padding(horizontal = 34.dp), align = TextAlign.Center, lines = 1)
         if (reading.noSensor) {
             UiText(noSensorText(), 12.sp, Gta.Gray, align = TextAlign.Center, lines = 1)

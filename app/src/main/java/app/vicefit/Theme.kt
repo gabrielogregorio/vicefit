@@ -77,6 +77,7 @@ object Gta {
     val Flexibility = Color(0xFFE89BE0)
     val Fail = Color(0xFFE5484D)
     val Grip = Color(0xFFFF8A5B)
+    val Elastic = Color(0xFFFF6F91)
     val MenuLine = Color(0x55FFFFFF)
 
     val Manrope = FontFamily(
@@ -101,6 +102,7 @@ object Gta {
         Category.MIXED -> Mixed
         Category.FLEXIBILITY -> Flexibility
         Category.GRIP -> Grip
+        Category.BAND -> Elastic
     }
 }
 

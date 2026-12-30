@@ -18,6 +18,7 @@ enum class Category(private val nameText: Localized, private val shortText: Loca
     MIXED(t("Diversos", "Mixed", "Varios"), t("Diversos", "Mixed", "Varios")),
     FLEXIBILITY(t("Flexibilidade", "Flexibility", "Flexibilidad"), t("Flex", "Flex", "Flex")),
     GRIP(t("Handgrip", "Handgrip", "Handgrip"), t("Pegada", "Grip", "Agarre")),
+    BAND(t("Elástico", "Resistance bands", "Bandas elásticas"), t("Elástico", "Bands", "Bandas")),
     ;
 
     /** Light burn, Mixed and Flexibility: low effort, always a short rest. */
@@ -66,6 +67,8 @@ data class Exercise(
     val focus: Focus? = null,
     /** Sets of the exercise; never more than [Progression.SETS]. */
     val sets: Int = Progression.SETS,
+    /** Where the elastic is held, for the exercises done with the tube or the flat band. */
+    val band: Band? = null,
 ) {
     fun stage(level: Int): Stage = stages.last { level >= it.level }
 
@@ -261,6 +264,45 @@ object Catalog {
             ),
         ),
         Exercise(
+            "standing_twist", Category.CORE, Kind.REPS, Anim.TWIST, false, true,
+            listOf(
+                Stage(
+                    1, t("Giro de tronco em pé", "Standing torso twist", "Giro de tronco de pie"), 10, 0.6, 25,
+                    t(
+                        "Em pé, mãos juntas na frente do tronco, quadril parado. Gira o tronco pra um lado e pro outro, devagar e sem embalo.",
+                        "Standing, hands together in front of your torso, hips still. Turn your torso to one side and the other, slowly and without momentum.",
+                        "De pie, manos juntas delante del tronco, cadera quieta. Gira el tronco a un lado y al otro, despacio y sin impulso.",
+                    ),
+                ),
+            ),
+        ),
+        Exercise(
+            "standing_oblique_crunch", Category.CORE, Kind.REPS, Anim.STANDING_OBLIQUE, false, true,
+            listOf(
+                Stage(
+                    1, t("Abdominal oblíquo em pé", "Standing oblique crunch", "Abdominal oblicuo de pie"), 8, 0.5, 20,
+                    t(
+                        "Em pé, mãos atrás da cabeça. Sobe o joelho pelo lado e desce o cotovelo do mesmo lado até quase encostar. Volta e troca.",
+                        "Standing, hands behind your head. Lift one knee out to the side and bring the elbow of the same side down until they almost touch. Come back and switch.",
+                        "De pie, manos detrás de la cabeza. Sube la rodilla por el lado y baja el codo del mismo lado hasta casi tocarla. Vuelve y cambia.",
+                    ),
+                ),
+            ),
+        ),
+        Exercise(
+            "stomach_vacuum", Category.CORE, Kind.TIME, Anim.BREATHE, false, false,
+            listOf(
+                Stage(
+                    1, t("Vácuo abdominal", "Stomach vacuum", "Vacío abdominal"), 10, 1.0, 40,
+                    t(
+                        "Em pé, solta todo o ar e puxa o umbigo pra dentro, na direção das costas. Segura respirando curto pelo nariz.",
+                        "Standing, breathe all the way out and pull your belly button in toward your back. Hold it, taking short breaths through your nose.",
+                        "De pie, suelta todo el aire y lleva el ombligo hacia dentro, hacia la espalda. Aguanta respirando corto por la nariz.",
+                    ),
+                ),
+            ),
+        ),
+        Exercise(
             "lateral_raise", Category.STRENGTH, Kind.REPS, Anim.LATERAL_RAISE, true, false,
             listOf(
                 Stage(
@@ -275,6 +317,53 @@ object Catalog {
                 Stage(
                     1, t("Tríceps francês 8 kg", "Overhead triceps extension 8 kg", "Press francés 8 kg"), 8, 0.5, 18,
                     t("Um halter com as duas mãos atrás da cabeça.", "One dumbbell in both hands behind your head.", "Una mancuerna con las dos manos detrás de la cabeza."),
+                ),
+            ),
+        ),
+        Exercise(
+            "sumo_squat", Category.STRENGTH, Kind.REPS, Anim.SUMO_SQUAT, false, false,
+            listOf(
+                Stage(
+                    1, t("Agachamento sumô", "Sumo squat", "Sentadilla sumo"), 8, 0.8, 20,
+                    t(
+                        "Pés bem afastados, pontas viradas pra fora. Desce reto com os joelhos acompanhando os pés e sobe empurrando o chão.",
+                        "Feet wide apart, toes turned out. Lower straight down with your knees following your feet and push the floor to stand up.",
+                        "Pies bien separados, puntas hacia fuera. Baja recto con las rodillas siguiendo los pies y sube empujando el suelo.",
+                    ),
+                ),
+                Stage(
+                    10, t("Agachamento sumô 8 kg", "Sumo squat 8 kg", "Sentadilla sumo 8 kg"), 8, 0.6, 18,
+                    t(
+                        "Mesmo movimento, um halter seguro com as duas mãos entre as pernas.",
+                        "Same movement, one dumbbell held with both hands between your legs.",
+                        "Mismo movimiento, una mancuerna sujeta con las dos manos entre las piernas.",
+                    ),
+                ),
+            ),
+        ),
+        Exercise(
+            "floor_fly", Category.STRENGTH, Kind.REPS, Anim.FLOOR_FLY, true, false,
+            listOf(
+                Stage(
+                    1, t("Crucifixo no chão 2×8 kg", "Floor fly 2×8 kg", "Aperturas en el suelo 2×8 kg"), 6, 0.5, 15,
+                    t(
+                        "Deitado, halteres acima do tronco, cotovelos levemente dobrados. Abre os braços até os cotovelos tocarem o chão e fecha de novo em cima.",
+                        "Lying down, dumbbells above your torso, elbows slightly bent. Open your arms until your elbows touch the floor and close them again at the top.",
+                        "Tumbado, mancuernas sobre el tronco, codos ligeramente doblados. Abre los brazos hasta que los codos toquen el suelo y cierra de nuevo arriba.",
+                    ),
+                ),
+            ),
+        ),
+        Exercise(
+            "pullover", Category.STRENGTH, Kind.REPS, Anim.PULLOVER, true, false,
+            listOf(
+                Stage(
+                    1, t("Pullover com halter 8 kg", "Dumbbell pullover 8 kg", "Pullover con mancuerna 8 kg"), 8, 0.5, 18,
+                    t(
+                        "Deitado, um halter com as duas mãos acima do tronco. Leva pra trás da cabeça com os braços quase esticados e volta devagar.",
+                        "Lying down, one dumbbell in both hands above your torso. Take it back behind your head with your arms almost straight and return slowly.",
+                        "Tumbado, una mancuerna con las dos manos sobre el tronco. Llévala detrás de la cabeza con los brazos casi estirados y vuelve despacio.",
+                    ),
                 ),
             ),
         ),
@@ -612,6 +701,32 @@ object Catalog {
             ),
         ),
         Exercise(
+            "standing_kickback", Category.MIXED, Kind.REPS, Anim.STANDING_KICKBACK, false, true,
+            listOf(
+                Stage(
+                    1, t("Coice em pé", "Standing kickback", "Patada atrás de pie"), 8, 0.5, 20,
+                    t(
+                        "Em pé, mãos apoiadas numa cadeira ou parede, tronco levemente inclinado. Leva uma perna reta pra trás sem arquear a lombar e volta devagar.",
+                        "Standing, hands on a chair or wall, torso leaning slightly forward. Take one leg straight back without arching your lower back and return slowly.",
+                        "De pie, manos apoyadas en una silla o pared, tronco ligeramente inclinado. Lleva una pierna recta hacia atrás sin arquear la zona lumbar y vuelve despacio.",
+                    ),
+                ),
+            ),
+        ),
+        Exercise(
+            "standing_leg_raise", Category.MIXED, Kind.REPS, Anim.STANDING_ABDUCTION, false, true,
+            listOf(
+                Stage(
+                    1, t("Elevação lateral de perna em pé", "Standing side leg raise", "Elevación lateral de pierna de pie"), 8, 0.5, 20,
+                    t(
+                        "Em pé, mãos na cintura ou apoiadas numa cadeira. Sobe uma perna reta pro lado sem inclinar o tronco e desce sem encostar o pé.",
+                        "Standing, hands on your waist or on a chair. Lift one leg straight out to the side without leaning your torso and lower without touching the floor.",
+                        "De pie, manos en la cintura o apoyadas en una silla. Sube una pierna recta hacia el lado sin inclinar el tronco y baja sin apoyar el pie.",
+                    ),
+                ),
+            ),
+        ),
+        Exercise(
             "sunbath", Category.MIXED, Kind.TIME, Anim.BREATHE, false, false,
             listOf(
                 Stage(
@@ -718,6 +833,132 @@ object Catalog {
                 )
             },
         ),
+        Exercise(
+            "band_lateral_raise", Category.BAND, Kind.REPS, Anim.LATERAL_RAISE, false, false,
+            listOf(
+                Stage(
+                    1, t("Elevação lateral com corda elástica", "Resistance tube lateral raise", "Elevación lateral con cuerda elástica"), 8, 0.5, 18,
+                    t(
+                        "Pisa na corda com os dois pés, braços levemente dobrados ao lado do corpo. Sobe pelos lados até a linha do ombro e desce devagar.",
+                        "Stand on the tube with both feet, arms slightly bent at your sides. Raise them out to shoulder height and lower slowly.",
+                        "Pisa la cuerda con los dos pies, brazos ligeramente doblados a los lados. Sube por los lados hasta la línea del hombro y baja despacio.",
+                    ),
+                ),
+            ),
+            band = Band.FEET,
+        ),
+        Exercise(
+            "band_squat", Category.BAND, Kind.REPS, Anim.BAND_SQUAT, false, false,
+            listOf(
+                Stage(
+                    1, t("Agachamento com corda elástica", "Resistance tube squat", "Sentadilla con cuerda elástica"), 8, 0.6, 20,
+                    t(
+                        "Pisa na corda com os pés na largura do ombro, pegadores na altura dos ombros. Desce como se fosse sentar e sobe.",
+                        "Stand on the tube with feet shoulder-width apart, handles up by your shoulders. Lower as if sitting down and stand back up.",
+                        "Pisa la cuerda con los pies al ancho de hombros, agarres a la altura de los hombros. Baja como si fueras a sentarte y sube.",
+                    ),
+                ),
+            ),
+            band = Band.FEET,
+        ),
+        Exercise(
+            "band_shrug", Category.BAND, Kind.REPS, Anim.SHRUG, false, false,
+            listOf(
+                Stage(
+                    1, t("Encolhimento com corda elástica", "Resistance tube shrug", "Encogimiento con cuerda elástica"), 10, 0.6, 22,
+                    t(
+                        "Pisa no meio da corda com os pés afastados, braços retos ao lado do corpo. Sobe os ombros na direção das orelhas e desce devagar.",
+                        "Stand on the middle of the tube with a wide stance, arms straight at your sides. Raise your shoulders toward your ears and lower slowly.",
+                        "Pisa el centro de la cuerda con los pies separados, brazos rectos a los lados. Sube los hombros hacia las orejas y baja despacio.",
+                    ),
+                ),
+            ),
+            band = Band.FEET,
+        ),
+        Exercise(
+            "band_upright_row", Category.BAND, Kind.REPS, Anim.UPRIGHT_ROW, false, false,
+            listOf(
+                Stage(
+                    1, t("Remada alta com corda elástica", "Resistance tube upright row", "Remo al mentón con cuerda elástica"), 8, 0.5, 18,
+                    t(
+                        "Pisa na corda com os pés na largura do ombro, costas retas. Puxa os pegadores rente ao corpo até a altura dos ombros, cotovelos pra cima.",
+                        "Stand on the tube with feet shoulder-width apart, back straight. Pull the handles up close to your body to shoulder height, elbows high.",
+                        "Pisa la cuerda con los pies al ancho de hombros, espalda recta. Sube los agarres pegados al cuerpo hasta los hombros, codos arriba.",
+                    ),
+                ),
+            ),
+            band = Band.FEET,
+        ),
+        Exercise(
+            "band_pull_apart", Category.BAND, Kind.REPS, Anim.PULL_APART, false, false,
+            listOf(
+                Stage(
+                    1, t("Abertura com fita elástica", "Band pull-apart", "Apertura con cinta elástica"), 8, 0.6, 20,
+                    t(
+                        "Em pé, segura a fita à frente na altura do ombro, braços esticados. Abre os braços pros lados até a fita encostar no tronco e volta devagar.",
+                        "Standing, hold the band in front at shoulder height, arms straight. Open your arms out until the band touches your torso and come back slowly.",
+                        "De pie, sujeta la cinta al frente a la altura del hombro, brazos estirados. Abre los brazos hasta que la cinta toque el tronco y vuelve despacio.",
+                    ),
+                ),
+            ),
+            band = Band.HANDS,
+        ),
+        Exercise(
+            "band_press", Category.BAND, Kind.REPS, Anim.BAND_PRESS, false, false,
+            listOf(
+                Stage(
+                    1, t("Empurrada em pé com fita elástica", "Standing band press", "Empuje de pie con cinta elástica"), 8, 0.5, 18,
+                    t(
+                        "Em pé, fita passando pelas costas na altura das axilas, uma ponta em cada mão. Empurra as mãos pra frente até esticar os braços e volta devagar.",
+                        "Standing, band around your back at armpit height, one end in each hand. Push your hands forward until your arms are straight and come back slowly.",
+                        "De pie, cinta por detrás de la espalda a la altura de las axilas, un extremo en cada mano. Empuja las manos al frente hasta estirar los brazos y vuelve despacio.",
+                    ),
+                ),
+            ),
+            band = Band.BACK,
+        ),
+        Exercise(
+            "band_seated_row", Category.BAND, Kind.REPS, Anim.SEATED_ROW, false, false,
+            listOf(
+                Stage(
+                    1, t("Remada sentada com fita elástica", "Seated band row", "Remo sentado con cinta elástica"), 8, 0.6, 20,
+                    t(
+                        "Sentado com as pernas à frente, fita presa na sola dos pés. Costas retas, puxa os cotovelos pra trás e volta devagar.",
+                        "Seated with your legs in front, band around the soles of your feet. Back straight, pull your elbows back and return slowly.",
+                        "Sentado con las piernas al frente, cinta en la planta de los pies. Espalda recta, lleva los codos hacia atrás y vuelve despacio.",
+                    ),
+                ),
+            ),
+            band = Band.FEET,
+        ),
+        Exercise(
+            "band_curl", Category.BAND, Kind.REPS, Anim.CURL, false, false,
+            listOf(
+                Stage(
+                    1, t("Rosca bíceps com fita elástica", "Band biceps curl", "Curl de bíceps con cinta elástica"), 8, 0.5, 18,
+                    t(
+                        "Pisa no meio da fita, uma ponta em cada mão. Cotovelos colados no corpo, sobe as mãos até os ombros e desce devagar.",
+                        "Stand on the middle of the band, one end in each hand. Elbows tucked to your body, bring your hands up to your shoulders and lower slowly.",
+                        "Pisa el centro de la cinta, un extremo en cada mano. Codos pegados al cuerpo, sube las manos hasta los hombros y baja despacio.",
+                    ),
+                ),
+            ),
+            band = Band.FEET,
+        ),
+        Exercise(
+            "band_knee_opening", Category.BAND, Kind.REPS, Anim.KNEE_OPENING, false, false,
+            listOf(
+                Stage(
+                    1, t("Abertura de joelhos sentado com fita", "Seated band knee opening", "Apertura de rodillas sentado con cinta"), 10, 0.6, 22,
+                    t(
+                        "Sentado numa cadeira, fita em volta das coxas logo acima dos joelhos (dá um nó se for tira). Pés no chão, abre os joelhos contra a fita e fecha devagar.",
+                        "Seated on a chair, band around your thighs just above the knees (tie it if it is a strip). Feet on the floor, open your knees against the band and close slowly.",
+                        "Sentado en una silla, cinta alrededor de los muslos justo encima de las rodillas (haz un nudo si es una tira). Pies en el suelo, abre las rodillas contra la cinta y cierra despacio.",
+                    ),
+                ),
+            ),
+            band = Band.KNEES,
+        ),
     )
 
     /** The finger gripper exercise that goes one finger at a time: the set walks through [FINGERS]. */
@@ -732,7 +973,7 @@ object Catalog {
     fun ofCategory(c: Category) = all.filter { it.category == c }
 
     /**
-     * Exercises left out are counted by hand (target + Done button): push-up (hand still on the floor), bridge (the watch on the arm does not follow the hips), overhead triceps extension (0 to 3 in the real sets) and side bend (no real recording to tune a threshold yet).
+     * Exercises left out are counted by hand (target + Done button): push-up (hand still on the floor), bridge (the watch on the arm does not follow the hips), overhead triceps extension (0 to 3 in the real sets) and side bend (no real recording to tune a threshold yet). The elastic exercises are all counted by hand too: the elastic pulls the wrist differently from a weight and there is no real recording of them yet.
      */
     val detections: Map<String, Detection> = mapOf(
         "squat" to Detection.Vertical(0.35f),
